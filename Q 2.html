@@ -1,0 +1,2865 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ESG 투자 시뮬레이터 : 픽셀 마켓</title>
+  <!-- Galmuri11 도트 웹폰트 -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@latest/dist/galmuri.css" />
+  <style>
+    :root {
+      --bg-main: #101114;
+      --bg-card: #181A1F;
+      --bg-card-hover: #21242C;
+      --accent-cyan: #3EE0F5;
+      --accent-red: #F04452;
+      --accent-blue: #3182F6;
+      --accent-gold: #FFD43B;
+      --accent-green: #2ECC71;
+      --text-main: #F1F3F5;
+      --text-sub: #9AA1AC;
+      --border-light: #3C424F;
+      --border-dark: #08090B;
+    }
+
+    * {
+      box-sizing: border-box;
+      border-radius: 0px !important;
+      font-family: 'Galmuri11', monospace, sans-serif;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      font-size: 14px;
+      line-height: 1.5;
+      overflow-x: hidden;
+      padding-bottom: 130px; /* 하단 ADV 대화창 공간 */
+    }
+
+    img {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      display: block;
+    }
+
+    /* 계단형 픽셀 테두리 & 입체 버튼 */
+    .pixel-box {
+      background-color: var(--bg-card);
+      border: 3px solid var(--border-light);
+      box-shadow:
+        inset -3px -3px 0px #0B0C0E,
+        inset 3px 3px 0px #2A2E38,
+        0 4px 0px var(--border-dark);
+    }
+
+    .pixel-btn {
+      background-color: #252932;
+      color: var(--text-main);
+      border: 3px solid var(--border-light);
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: bold;
+      cursor: pointer;
+      position: relative;
+      box-shadow:
+        inset -2px -2px 0px #121418,
+        inset 2px 2px 0px #3D4352,
+        0 4px 0px #000000;
+      transition: transform 0.05s;
+    }
+
+    .pixel-btn:hover:not(:disabled) {
+      background-color: #2E3440;
+      border-color: var(--accent-cyan);
+    }
+
+    .pixel-btn:active:not(:disabled) {
+      transform: translateY(4px);
+      box-shadow:
+        inset 2px 2px 0px #121418,
+        0 0px 0px #000000;
+    }
+
+    .pixel-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-cyan {
+      background-color: #144A54;
+      border-color: var(--accent-cyan);
+      color: #E3FAFC;
+    }
+
+    .btn-red {
+      background-color: #5C1920;
+      border-color: var(--accent-red);
+      color: #FFE3E3;
+    }
+
+    .btn-blue {
+      background-color: #143666;
+      border-color: var(--accent-blue);
+      color: #D0EBFF;
+    }
+
+    .btn-gold {
+      background-color: #59460D;
+      border-color: var(--accent-gold);
+      color: #FFF9DB;
+    }
+
+    /* 상단 상태바 */
+    .top-bar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background-color: #14161B;
+      border-bottom: 4px solid var(--border-light);
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 4px 0 #000;
+    }
+
+    .status-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .status-pill {
+      background: #0D0E11;
+      border: 2px solid #2E333D;
+      padding: 6px 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .status-label {
+      color: var(--text-sub);
+      font-size: 12px;
+    }
+
+    .status-val {
+      color: var(--accent-cyan);
+      font-weight: bold;
+      font-size: 15px;
+    }
+
+    /* 메인 레이아웃 */
+    .container {
+      max-width: 1280px;
+      margin: 16px auto;
+      padding: 0 16px;
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 960px) {
+      .container {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* 좌측 기업 리스트 */
+    .stock-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .stock-item {
+      padding: 10px 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border: 3px solid #2B303B;
+      background: var(--bg-card);
+      transition: background 0.1s;
+    }
+
+    .stock-item:hover {
+      background: var(--bg-card-hover);
+    }
+
+    .stock-item.active {
+      border-color: var(--accent-cyan);
+      background: #1C252C;
+      box-shadow: inset 4px 0 0 var(--accent-cyan);
+    }
+
+    .stock-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .logo-wrap {
+      width: 36px;
+      height: 36px;
+      background: #0E1013;
+      border: 2px solid #3C424F;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .logo-wrap img {
+      width: 32px;
+      height: 32px;
+      object-fit: contain;
+    }
+
+    .grade-badge {
+      display: inline-block;
+      padding: 1px 6px;
+      font-size: 11px;
+      font-weight: bold;
+      border: 2px solid;
+      margin-left: 4px;
+    }
+
+    .grade-A { border-color: var(--accent-cyan); color: var(--accent-cyan); background: #0E2B30; }
+    .grade-B { border-color: var(--accent-gold); color: var(--accent-gold); background: #2E250B; }
+    .grade-C { border-color: #ADB5BD; color: #DEE2E6; background: #212529; }
+
+    .price-up { color: var(--accent-red); }
+    .price-down { color: var(--accent-blue); }
+    .price-flat { color: var(--text-sub); }
+
+    /* 우측 탭 영역 */
+    .tab-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      padding: 10px 16px;
+      font-size: 14px;
+    }
+
+    .tab-btn.active {
+      border-color: var(--accent-cyan);
+      background: #18363D;
+      color: var(--accent-cyan);
+    }
+
+    .panel-section {
+      padding: 16px;
+    }
+
+    /* 블록형 픽셀 게이지 */
+    .gauge-row {
+      margin-bottom: 10px;
+    }
+
+    .gauge-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      margin-bottom: 4px;
+    }
+
+    .pixel-gauge {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 3px;
+      background: #0B0C0E;
+      padding: 4px;
+      border: 2px solid #353B47;
+    }
+
+    .gauge-block {
+      height: 12px;
+      background: #1E222A;
+    }
+
+    .gauge-block.filled-cyan { background: var(--accent-cyan); box-shadow: inset 0 -2px 0 #1CA3B5; }
+    .gauge-block.filled-green { background: var(--accent-green); box-shadow: inset 0 -2px 0 #1E8E4E; }
+    .gauge-block.filled-red { background: var(--accent-red); box-shadow: inset 0 -2px 0 #B02531; }
+    .gauge-block.filled-gold { background: var(--accent-gold); box-shadow: inset 0 -2px 0 #C49B16; }
+
+    /* 차트 캔버스 */
+    .chart-box {
+      background: #0C0D10;
+      border: 3px solid #2F3542;
+      padding: 10px;
+      margin: 12px 0;
+      position: relative;
+    }
+
+    canvas#priceChart {
+      width: 100%;
+      height: 220px;
+      display: block;
+    }
+
+    /* 매매 컨트롤 */
+    .trade-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    @media (max-width: 640px) {
+      .trade-grid { grid-template-columns: 1fr; }
+    }
+
+    .trade-card {
+      background: #121418;
+      border: 2px solid #2E3440;
+      padding: 12px;
+    }
+
+    .ratio-btns {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .ratio-btns .pixel-btn {
+      padding: 6px 4px;
+      font-size: 12px;
+    }
+
+    /* 뉴스 & 정보 상점 */
+    .news-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .news-card {
+      background: #13151A;
+      border: 2px solid #323846;
+      padding: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+    }
+
+    .news-card:hover {
+      border-color: var(--accent-cyan);
+    }
+
+    /* 정보 상점 브로커 구역 */
+    .broker-banner {
+      position: relative;
+      background: #0D0F13;
+      border: 3px solid #3A404E;
+      padding: 14px;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      overflow: hidden;
+    }
+
+    .broker-bg-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0.22;
+      pointer-events: none;
+    }
+
+    .broker-avatar {
+      position: relative;
+      z-index: 2;
+      width: 64px;
+      height: 64px;
+      border: 3px solid var(--accent-gold);
+      background: #1A1D24;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .broker-bubble {
+      position: relative;
+      z-index: 2;
+      background: #181B22;
+      border: 2px solid var(--accent-gold);
+      padding: 10px 14px;
+      flex: 1;
+      font-size: 13px;
+    }
+
+    .intel-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 12px;
+    }
+
+    .intel-card {
+      background: #13151A;
+      border: 3px solid #353B48;
+      padding: 14px;
+      text-align: center;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      transition: transform 0.08s;
+    }
+
+    .intel-card:hover {
+      border-color: var(--accent-gold);
+      transform: translateY(-2px);
+    }
+
+    .intel-card.hinted {
+      border-color: var(--accent-cyan);
+      background: #152229;
+    }
+
+    .intel-card.unlocked {
+      border-color: var(--accent-green);
+      background: #13241B;
+    }
+
+    /* 자물쇠 등급별 CSS 필터 */
+    .lock-C { filter: grayscale(100%) brightness(1.1); }
+    .lock-B { filter: hue-rotate(155deg) saturate(1.8) brightness(1.05); }
+    .lock-A { filter: drop-shadow(0 0 4px #FFD43B); }
+
+    /* 하단 포켓몬 스타일 ADV 대화창 */
+    .adv-dialog {
+      position: fixed;
+      bottom: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 24px);
+      max-width: 1248px;
+      background: #121419;
+      border: 4px solid #E9ECEF;
+      box-shadow:
+        inset 0 0 0 3px #121419,
+        inset 0 0 0 6px #495057,
+        0 6px 0 #000000;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      z-index: 90;
+      cursor: pointer;
+    }
+
+    .adv-portrait {
+      width: 68px;
+      height: 68px;
+      background: #1E222B;
+      border: 3px solid var(--accent-cyan);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .adv-portrait img {
+      width: 60px;
+      height: 60px;
+      object-fit: contain;
+    }
+
+    .adv-content {
+      flex: 1;
+      min-height: 54px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .adv-speaker {
+      color: var(--accent-cyan);
+      font-weight: bold;
+      font-size: 13px;
+      margin-bottom: 4px;
+    }
+
+    .adv-text {
+      color: #F8F9FA;
+      font-size: 14px;
+    }
+
+    .adv-next {
+      color: var(--accent-gold);
+      font-size: 12px;
+      align-self: flex-end;
+      animation: blink 0.9s infinite;
+    }
+
+    @keyframes blink {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0.2; }
+    }
+
+    /* 모달 팝업 */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.82);
+      z-index: 120;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 560px;
+      max-height: 88vh;
+      overflow-y: auto;
+      padding: 20px;
+      background: #181A1F;
+      border: 4px solid var(--accent-cyan);
+      box-shadow: 0 8px 0 #000;
+    }
+
+    .illus-frame {
+      width: 100%;
+      height: 160px;
+      background: #0D0E12;
+      border: 3px solid #353B48;
+      margin: 12px 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .illus-frame img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+
+    .rank-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+      font-size: 12px;
+    }
+
+    .rank-table th, .rank-table td {
+      border: 2px solid #323846;
+      padding: 6px 8px;
+      text-align: center;
+    }
+
+    .rank-table th {
+      background: #101216;
+      color: var(--accent-cyan);
+    }
+
+    .tag-pill {
+      display: inline-block;
+      padding: 2px 6px;
+      font-size: 11px;
+      background: #232732;
+      border: 1px solid #495057;
+      color: #CED4DA;
+    }
+    /* ===== [추가] 이미지 크기 보정 (뉴스 / 자물쇠 / 아이콘) ===== */
+    body { padding-bottom: 24px; }
+    [style*="width:36px; height:36px"] > img,
+    [style*="width:40px; height:40px"] > img,
+    [style*="width:44px; height:44px"] > img,
+    [style*="width:64px; height:64px"] > img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+    .illus-frame > img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    /* ===== [추가] 타이틀 화면 ===== */
+    .title-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: radial-gradient(circle at 50% 30%, #1A2430 0%, #101114 70%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow-y: auto;
+    }
+    .title-screen.closed { display: none; }
+    .title-inner {
+      width: 100%;
+      max-width: 760px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      text-align: center;
+    }
+    .title-sub { color: var(--accent-cyan); font-size: 13px; letter-spacing: 3px; }
+    .title-main {
+      margin: 0;
+      font-size: 40px;
+      color: var(--accent-gold);
+      text-shadow: 4px 4px 0 #000;
+    }
+    .title-avatar {
+      width: 140px;
+      height: 140px;
+      background: #1E222B;
+      border: 4px solid var(--accent-cyan);
+      box-shadow: 0 6px 0 #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .title-avatar > img { width: 100%; height: 100%; object-fit: contain; }
+    .title-avatar > span { font-size: 64px; }
+    .title-cards {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-top: 6px;
+    }
+    @media (max-width: 640px) { .title-cards { grid-template-columns: 1fr; } }
+    .title-card { padding: 14px 10px; display: flex; flex-direction: column; gap: 6px; align-items: center; }
+    .title-card .tc-icon { font-size: 26px; }
+    .title-card .tc-label { color: var(--text-sub); font-size: 12px; }
+    .title-card .tc-val { color: var(--accent-cyan); font-size: 18px; font-weight: bold; }
+    .title-card.trap .tc-val { color: var(--accent-red); }
+    .title-card .tc-desc { color: #CED4DA; font-size: 12px; }
+    .title-start { padding: 14px 36px; font-size: 16px; margin-top: 8px; }
+
+    /* ===== [추가] 중앙 플로우 모달 (튜토리얼 / 분기 브리핑 / 분기 정산) ===== */
+    .flow-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.85);
+      z-index: 150;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .flow-overlay.open { display: flex; }
+    .flow-box {
+      width: 100%;
+      max-width: 620px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 20px;
+      background: #181A1F;
+      border: 4px solid var(--accent-cyan);
+      box-shadow: 0 8px 0 #000;
+    }
+    .flow-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+    .portrait-box {
+      width: 64px;
+      height: 64px;
+      background: #1E222B;
+      border: 3px solid var(--accent-cyan);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .portrait-box > img { width: 100%; height: 100%; object-fit: contain; }
+    .flow-section {
+      background: #101216;
+      border: 2px solid #2F3542;
+      padding: 10px 12px;
+      margin-top: 10px;
+      font-size: 13px;
+    }
+    .flow-section h4 { margin: 0 0 6px; font-size: 13px; color: var(--accent-gold); }
+    .flow-section ul { margin: 4px 0 0 18px; padding: 0; font-size: 12px; }
+    .flow-speech {
+      background: #121419;
+      border: 2px solid var(--accent-cyan);
+      padding: 10px 12px;
+      margin-top: 10px;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+    .flow-speech p { margin: 0 0 6px; }
+    .flow-speech p:last-child { margin-bottom: 0; }
+    .flow-footer { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 16px; }
+    .step-dots { display: flex; gap: 6px; }
+    .step-dot { width: 10px; height: 10px; background: #353B48; border: 2px solid #4A5160; }
+    .step-dot.active { background: var(--accent-cyan); border-color: var(--accent-cyan); }
+    .sum-row { display: flex; justify-content: space-between; padding: 3px 0; font-size: 13px; }
+    .sum-row.total { border-top: 2px solid #2E3440; margin-top: 6px; padding-top: 8px; font-size: 15px; color: var(--accent-gold); }
+
+    /* ===== [추가] 토스트 (ADV 대화창 대체, 매매 결과 알림) ===== */
+    .toast {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      max-width: calc(100% - 32px);
+      background: #121419;
+      border: 3px solid var(--accent-cyan);
+      box-shadow: 0 4px 0 #000;
+      padding: 10px 16px;
+      font-size: 13px;
+      z-index: 110;
+      display: none;
+    }
+    .toast.show { display: block; }
+    /* ===== [추가] 계정 / 랭킹 UI ===== */
+    .modal-overlay { z-index: 250; }
+    .auth-box { width: 100%; max-width: 360px; background: #181A1F; border: 3px solid var(--accent-cyan); box-shadow: 0 4px 0 #000; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+    .auth-title { font-size: 14px; color: var(--accent-gold); font-weight: bold; }
+    .auth-box input { background: #0D0E12; border: 2px solid #4A5160; color: #FFF; padding: 9px; font-size: 14px; font-family: inherit; }
+    .auth-box input:focus { outline: none; border-color: var(--accent-cyan); }
+    .auth-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+    .auth-msg { min-height: 16px; font-size: 12px; color: var(--accent-red); }
+    .auth-note { font-size: 11px; color: var(--text-sub); line-height: 1.5; }
+    .auth-who { font-size: 14px; color: var(--accent-cyan); }
+    .rank-scroll { max-height: 55vh; overflow-y: auto; border: 2px solid #2F3542; }
+    .rank-scroll .rank-table { margin: 0; }
+    .rank-scroll thead th { position: sticky; top: 0; background: #1B1E26; z-index: 1; }
+    .rank-me td { background: rgba(255, 215, 0, 0.14); color: var(--accent-gold); font-weight: bold; }
+  </style>
+</head>
+<body>
+
+  <!-- 상단 상태바 -->
+  <header class="top-bar">
+    <div class="status-group">
+      <div class="status-pill">
+        <span class="status-label">계정</span>
+        <span class="status-val" id="ui-user">게스트</span>
+      </div>
+      <div class="status-pill">
+        <span class="status-label">시기</span>
+        <span class="status-val" id="ui-quarter">1년 1분기 (1/12)</span>
+      </div>
+      <div class="status-pill">
+        <span class="status-label">보유 현금</span>
+        <span class="status-val" id="ui-cash">10,000,000원</span>
+      </div>
+      <div class="status-pill">
+        <span class="status-label">총 평가자산</span>
+        <span class="status-val" id="ui-total" style="color: var(--accent-gold);">10,000,000원</span>
+      </div>
+    </div>
+    <div class="status-group">
+      <button class="pixel-btn" onclick="showTitleScreen()">🏠 메뉴</button>
+      <button class="pixel-btn btn-blue" onclick="openTutorialReplay()">🎓 튜토리얼</button>
+      <button class="pixel-btn btn-gold" onclick="openRankModal()">🏆 랭킹</button>
+      <button class="pixel-btn btn-blue" onclick="openSurvey()">📝 설문조사</button>
+      <button class="pixel-btn btn-gold" id="btn-audit" onclick="openAuditModal()">
+        🔍 환경예산 검증 (3/3)
+      </button>
+      <button class="pixel-btn btn-cyan" id="btn-next-quarter" onclick="nextQuarter()">
+        다음 분기 진행 ▶
+      </button>
+    </div>
+  </header>
+
+  <!-- 메인 게임 영역 -->
+  <main class="container">
+    <!-- 좌측: 9개 기업 목록 -->
+    <section class="pixel-box panel-section">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <strong style="color:var(--accent-cyan); font-size:15px;">📊 상장 기업 목록 (9종)</strong>
+        <span style="font-size:11px; color:var(--text-sub);">최대 4분기 보유</span>
+      </div>
+      <div class="stock-list" id="stock-list"></div>
+    </section>
+
+    <!-- 우측: 상세 / 뉴스 / 정보 상점 -->
+    <section>
+      <div class="tab-bar">
+        <button class="pixel-btn tab-btn active" id="tab-detail" onclick="switchTab('detail')">📈 종목 상세 & 매매</button>
+        <button class="pixel-btn tab-btn" id="tab-news" onclick="switchTab('news')">
+          📰 일반 뉴스 (무료) <span id="news-badge" class="tag-pill" style="color:var(--accent-cyan);">NEW</span>
+        </button>
+        <button class="pixel-btn tab-btn" id="tab-shop" onclick="switchTab('shop')">
+          🕵️ 정보 상점 (유료) <span id="discount-badge" class="tag-pill" style="display:none; color:var(--accent-gold);">30% 할인권</span>
+        </button>
+      </div>
+
+      <!-- 탭 1: 종목 상세 -->
+      <div id="view-detail" class="pixel-box panel-section">
+        <div id="detail-header" style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px;"></div>
+
+        <!-- 3대 지표 픽셀 게이지 + 실제 환경예산 -->
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:12px; margin-top:14px;">
+          <div class="gauge-row">
+            <div class="gauge-header"><span>수익성 지표</span><strong id="val-profit">0</strong></div>
+            <div class="pixel-gauge" id="gauge-profit"></div>
+          </div>
+          <div class="gauge-row">
+            <div class="gauge-header"><span>안정성 지표</span><strong id="val-stable">0</strong></div>
+            <div class="pixel-gauge" id="gauge-stable"></div>
+          </div>
+          <div class="gauge-row">
+            <div class="gauge-header"><span>거품(과열) 지수</span><strong id="val-bubble">0</strong></div>
+            <div class="pixel-gauge" id="gauge-bubble"></div>
+          </div>
+        </div>
+
+        <!-- 정밀 검증 결과 박스 -->
+        <div id="audit-result-banner" style="margin-top:8px; padding:8px 12px; background:#101216; border:2px solid #2E3440; display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-size:12px; color:var(--text-sub);">실제 환경예산 비중 (정밀 검증 필요):</span>
+          <strong id="val-env-budget" style="color:var(--accent-gold);">🔒 미열람 (검증 시 공개)</strong>
+        </div>
+
+        <!-- 주가 차트 -->
+        <div class="chart-box">
+          <div style="display:flex; justify-content:space-between; font-size:11px; color:var(--text-sub); margin-bottom:4px;">
+            <span>1분기 ~ 현재 주가 추이 (▲ 매수지점 / 점선 평균매수가)</span>
+            <span id="chart-minmax"></span>
+          </div>
+          <canvas id="priceChart" width="760" height="220"></canvas>
+        </div>
+
+        <!-- 보유 현황 & 매수/매도 원버튼 주문창 -->
+        <div style="background:#111317; border:2px solid #2F3542; padding:10px 12px; display:flex; flex-wrap:wrap; justify-content:space-between; gap:10px; font-size:13px;">
+          <div>보유 수량: <strong id="hold-qty" style="color:var(--accent-cyan);">0주</strong></div>
+          <div>평균 매수가: <strong id="hold-avg">-</strong></div>
+          <div>평가 손익: <strong id="hold-pnl">0원 (0.0%)</strong></div>
+          <div>보유 기한: <strong id="hold-term" style="color:var(--accent-gold);">0 / 4분기</strong></div>
+        </div>
+
+        <div class="trade-grid">
+          <div class="trade-card">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <strong style="color:var(--accent-red);">[매수] 비율 주문</strong>
+              <span style="font-size:11px; color:var(--text-sub);" id="max-buy-info">최대 0주</span>
+            </div>
+            <div class="ratio-btns">
+              <button class="pixel-btn btn-red" onclick="buyStock(0.1)">10%</button>
+              <button class="pixel-btn btn-red" onclick="buyStock(0.25)">25%</button>
+              <button class="pixel-btn btn-red" onclick="buyStock(0.5)">50%</button>
+              <button class="pixel-btn btn-red" onclick="buyStock(1.0)">100%</button>
+            </div>
+          </div>
+
+          <div class="trade-card">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <strong style="color:var(--accent-blue);">[매도] 비율 주문</strong>
+              <span style="font-size:11px; color:var(--text-sub);" id="max-sell-info">보유 0주</span>
+            </div>
+            <div class="ratio-btns">
+              <button class="pixel-btn btn-blue" onclick="sellStock(0.25)">25%</button>
+              <button class="pixel-btn btn-blue" onclick="sellStock(0.5)">50%</button>
+              <button class="pixel-btn btn-blue" onclick="sellStock(0.75)">75%</button>
+              <button class="pixel-btn btn-blue" onclick="sellStock(1.0)">전량</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 탭 2: 일반 뉴스 (무료) -->
+      <div id="view-news" class="pixel-box panel-section" style="display:none;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <strong style="color:var(--accent-cyan);">📰 분기별 거시경제 & 산업 브리핑 (클릭 시 삽화 열람)</strong>
+          <span style="font-size:12px; color:var(--text-sub);">무료 제공</span>
+        </div>
+        <div class="news-list" id="news-list"></div>
+      </div>
+
+      <!-- 탭 3: 정보 상점 (유료) -->
+      <div id="view-shop" class="pixel-box panel-section" style="display:none;">
+        <div class="broker-banner">
+          <img class="broker-bg-img" id="img-broker-bg" alt="broker_bg" />
+          <div class="broker-avatar" id="broker-avatar-box"></div>
+          <div class="broker-bubble">
+            <div style="color:var(--accent-gold); font-weight:bold; font-size:12px; margin-bottom:4px;">암시장 정보상 브로커</div>
+            <div id="broker-speech">"크크... 진짜 ESG 기업인지, 포장지만 그럴싸한 그린워싱인지 알고 싶나? 카드를 한 번 누르면 분야를 귀띔해 주지."</div>
+          </div>
+        </div>
+        <div style="font-size:12px; color:var(--text-sub); margin-bottom:10px;">
+          * 1클릭: 관련 분야 무료 귀띔 / 2클릭: 기밀 정보 구매 해금 (약 20% 확률로 오보 포함, 오보 당첨 시 다음 구매 30% 할인!)
+        </div>
+        <div class="intel-grid" id="intel-grid"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 타이틀 화면 -->
+  <div class="title-screen" id="title-screen">
+    <div class="title-inner">
+      <div class="title-sub">ESG INVESTMENT SIMULATOR</div>
+      <h1 class="title-main">픽셀 마켓</h1>
+      <div class="title-avatar" id="title-avatar"></div>
+      <div style="color:#CED4DA; font-size:13px;">진성 ESG 기업과 그린워싱 기업을 가려내는 12분기의 투자 여정</div>
+      <div class="title-cards">
+        <div class="pixel-box title-card">
+          <div class="tc-icon">💰</div>
+          <div class="tc-label">시작 자본</div>
+          <div class="tc-val">1,000만 원</div>
+          <div class="tc-desc">12분기 동안 운용</div>
+        </div>
+        <div class="pixel-box title-card">
+          <div class="tc-icon">🎯</div>
+          <div class="tc-label">목표 자산</div>
+          <div class="tc-val">5,000만 원</div>
+          <div class="tc-desc">시작 자본의 5배 달성</div>
+        </div>
+        <div class="pixel-box title-card trap">
+          <div class="tc-icon">🎭</div>
+          <div class="tc-label">핵심 함정</div>
+          <div class="tc-val">그린워싱</div>
+          <div class="tc-desc">높은 ESG 등급 ≠ 실제 환경예산</div>
+        </div>
+      </div>
+      <div id="title-actions" style="width:100%; display:flex; flex-direction:column; gap:10px; align-items:center;"></div>
+    </div>
+  </div>
+
+  <!-- 중앙 플로우 모달 (튜토리얼 / 분기 브리핑 / 분기 정산) -->
+  <div class="flow-overlay" id="flow-overlay">
+    <div class="flow-box" id="flow-content"></div>
+  </div>
+
+  <!-- 토스트 알림 -->
+  <div class="toast" id="toast"></div>
+
+  <!-- 범용 팝업 모달 (뉴스 삽화 / 정밀 검증 / 최종 결과 랭킹) -->
+  <div class="modal-overlay" id="modal-overlay" onclick="closeModalOnBg(event)">
+    <div class="modal-box" id="modal-content"></div>
+  </div>
+
+  <!-- Firebase 연동: 계정(닉네임+비밀번호) / 진행 저장 / 랭킹 / 행동 기록 -->
+  <script>window.CloudReady = new Promise(r => { window.__cloudResolve = r; });</script>
+  <script type="module">
+    /**
+     * [Firebase 설정] Firebase 콘솔 > 프로젝트 설정 > 내 앱(웹)에서 복사한 firebaseConfig 값을 아래에 붙여 넣으세요.
+     * 값이 비어 있으면 서버 없이 '게스트 모드'(로컬 저장, 랭킹 등록 불가)로 동작합니다.
+     */
+    const firebaseConfig = {
+      apiKey: "",
+      authDomain: "",
+      projectId: "",
+      storageBucket: "",
+      messagingSenderId: "",
+      appId: ""
+    };
+
+    const SDK = "https://www.gstatic.com/firebasejs/10.12.2/";
+    const EMAIL_DOMAIN = "@esgpixel.game";
+    // 닉네임 -> 내부용 이메일 (한글 닉네임 대응을 위해 UTF-8 hex 변환, 대소문자 구분 없음)
+    const toEmail = nick => "u" + Array.from(new TextEncoder().encode(nick.trim().toLowerCase()))
+      .map(b => b.toString(16).padStart(2, "0")).join("") + EMAIL_DOMAIN;
+
+    const Cloud = {
+      enabled: false, user: null, nickname: "", tutorialSeen: false,
+      auth: null, db: null, A: null, F: null
+    };
+    window.Cloud = Cloud;
+
+    async function loadProfile(u) {
+      Cloud.user = u;
+      Cloud.nickname = ""; Cloud.tutorialSeen = false;
+      try {
+        const snap = await Cloud.F.getDoc(Cloud.F.doc(Cloud.db, "users", u.uid));
+        if (snap.exists()) {
+          Cloud.nickname = snap.data().nickname || "";
+          Cloud.tutorialSeen = !!snap.data().tutorialSeen;
+        }
+      } catch (e) { console.warn("프로필 조회 실패", e); }
+      if (!Cloud.nickname) Cloud.nickname = localStorage.getItem("esg_nick_" + u.uid) || "투자자";
+    }
+
+    Cloud.signUp = async (nick, pw) => {
+      const cred = await Cloud.A.createUserWithEmailAndPassword(Cloud.auth, toEmail(nick), pw);
+      Cloud.user = cred.user;
+      Cloud.nickname = nick.trim();
+      Cloud.tutorialSeen = false;
+      localStorage.setItem("esg_nick_" + cred.user.uid, Cloud.nickname);
+      await Cloud.F.setDoc(Cloud.F.doc(Cloud.db, "users", cred.user.uid),
+        { nickname: Cloud.nickname, createdAt: Date.now(), tutorialSeen: false });
+    };
+    Cloud.signIn = async (nick, pw) => {
+      const cred = await Cloud.A.signInWithEmailAndPassword(Cloud.auth, toEmail(nick), pw);
+      await loadProfile(cred.user);
+    };
+    Cloud.signOut = async () => {
+      await Cloud.A.signOut(Cloud.auth);
+      Cloud.user = null; Cloud.nickname = ""; Cloud.tutorialSeen = false;
+    };
+    Cloud.setTutorialSeen = async () => {
+      Cloud.tutorialSeen = true;
+      if (!Cloud.user) return;
+      try { await Cloud.F.updateDoc(Cloud.F.doc(Cloud.db, "users", Cloud.user.uid), { tutorialSeen: true }); } catch (e) {}
+    };
+    Cloud.saveProgress = (str) => Cloud.F.setDoc(Cloud.F.doc(Cloud.db, "saves", Cloud.user.uid), { data: str, savedAt: Date.now() });
+    Cloud.loadProgress = async () => {
+      const snap = await Cloud.F.getDoc(Cloud.F.doc(Cloud.db, "saves", Cloud.user.uid));
+      return snap.exists() ? snap.data() : null;
+    };
+    Cloud.clearProgress = () => Cloud.F.deleteDoc(Cloud.F.doc(Cloud.db, "saves", Cloud.user.uid));
+    // 계정별 최고 점수만 유지 (기존 기록보다 높을 때만 갱신)
+    Cloud.submitScore = async ({ score, assets, grade }) => {
+      const ref = Cloud.F.doc(Cloud.db, "rankings", Cloud.user.uid);
+      const snap = await Cloud.F.getDoc(ref);
+      if (snap.exists() && snap.data().score >= score) return { updated: false, best: snap.data().score };
+      await Cloud.F.setDoc(ref, { nickname: Cloud.nickname, score, assets, grade, updatedAt: Date.now() });
+      return { updated: true, best: score };
+    };
+    Cloud.getTop = async (n = 100) => {
+      const q = Cloud.F.query(Cloud.F.collection(Cloud.db, "rankings"), Cloud.F.orderBy("score", "desc"), Cloud.F.limit(n));
+      const snap = await Cloud.F.getDocs(q);
+      return snap.docs.map(d => ({ uid: d.id, ...d.data() }))
+        .sort((a, b) => (b.score - a.score) || (b.assets - a.assets));
+    };
+    // 분기별 행동 기록 (런 1회당 문서 1개)
+    Cloud.logRun = (runId, patch) => Cloud.F.setDoc(
+      Cloud.F.doc(Cloud.db, "runLogs", Cloud.user.uid + "_" + runId),
+      { uid: Cloud.user.uid, nickname: Cloud.nickname, runId, ...patch }, { merge: true });
+
+    (async function init() {
+      if (!firebaseConfig.apiKey || !firebaseConfig.projectId) {
+        console.log("[ESG Sim] firebaseConfig가 비어 있어 게스트 모드로 동작합니다.");
+        window.__cloudResolve({ enabled: false });
+        return;
+      }
+      try {
+        const [appM, authM, fsM] = await Promise.all([
+          import(SDK + "firebase-app.js"), import(SDK + "firebase-auth.js"), import(SDK + "firebase-firestore.js")
+        ]);
+        const app = appM.initializeApp(firebaseConfig);
+        Cloud.A = authM; Cloud.F = fsM;
+        Cloud.auth = authM.getAuth(app);
+        Cloud.db = fsM.getFirestore(app);
+        Cloud.enabled = true;
+        await new Promise(res => {
+          const unsub = authM.onAuthStateChanged(Cloud.auth, async u => {
+            if (u) await loadProfile(u);
+            unsub(); res();
+          });
+        });
+        window.__cloudResolve({ enabled: true });
+      } catch (e) {
+        console.warn("Firebase 초기화 실패 → 게스트 모드:", e);
+        Cloud.enabled = false;
+        window.__cloudResolve({ enabled: false });
+      }
+    })();
+  </script>
+
+  <script>
+    /* =========================================================================
+       1. 이미지 경로 매핑 (ASSETS 객체 및 로드 실패 시 픽셀 이모지/도형 폴백 처리)
+       ========================================================================= */
+    const ASSETS = {
+      analyst: "./assets/analyst.png",
+      broker: "./assets/broker.png",
+      broker_bg: "./assets/broker_bg.png",
+      news_icon: "./assets/news_icon.png",
+      lock_gold: "./assets/lock_gold.png",
+      magnifier: "./assets/magnifier.png",
+      trophy_set: "./assets/trophy_set.png",
+      check_icon: "./assets/check_icon.png",
+      // 이벤트 삽화 6종
+      news_law: "./assets/news_law.png",
+      news_boom: "./assets/news_boom.png",
+      news_greenwash: "./assets/news_greenwash.png",
+      news_turnaround: "./assets/news_turnaround.png",
+      news_bubble: "./assets/news_bubble.png",
+      news_fake: "./assets/news_fake.png",
+      // 기업 로고 9종
+      logo_1: "./assets/logo_1.png",
+      logo_2: "./assets/logo_2.png",
+      logo_3: "./assets/logo_3.png",
+      logo_4: "./assets/logo_4.png",
+      logo_5: "./assets/logo_5.png",
+      logo_6: "./assets/logo_6.png",
+      logo_7: "./assets/logo_7.png",
+      logo_8: "./assets/logo_8.png",
+      logo_9: "./assets/logo_9.png"
+    };
+
+    const FALLBACK_ICONS = {
+      analyst: "👩‍💼",
+      broker: "🕵️",
+      news_icon: "📰",
+      lock_gold: "🔒",
+      magnifier: "🔍",
+      trophy_set: "🏆",
+      check_icon: "✅",
+      news_law: "⚖️📜",
+      news_boom: "🚀📈",
+      news_greenwash: "🎭🌿",
+      news_turnaround: "🔄✨",
+      news_bubble: "🫧💥",
+      news_fake: "🤡❓",
+      logo_1: "⚡",
+      logo_2: "🚢",
+      logo_3: "🚗",
+      logo_4: "🥗",
+      logo_5: "🏗️",
+      logo_6: "💻",
+      logo_7: "🔌",
+      logo_8: "🧬",
+      logo_9: "🏛️"
+    };
+
+    function renderAssetImg(key, alt, style = "", extraClass = "") {
+      const src = ASSETS[key] || "";
+      const fallback = FALLBACK_ICONS[key] || "📦";
+      return `
+        <img src="${src}" alt="${alt}" class="${extraClass}" style="${style}"
+             onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+        <span style="display:none; align-items:center; justify-content:center; width:100%; height:100%; font-size:22px;">${fallback}</span>
+      `;
+    }
+
+    /* =========================================================================
+       2. 기업 9종 데이터 및 게임 상태
+       ========================================================================= */
+    const INITIAL_STOCKS = [
+      {
+        id: 1, logoKey: "logo_1", name: "주혁에너지", sector: "친환경 에너지",
+        price: 50000, grade: "A+", profit: 72, stable: 78, bubble: 82, envBudget: 38,
+        archetype: "true_esg", desc: "해상풍력·수소 인프라 비중이 높은 진성 ESG 대장주"
+      },
+      {
+        id: 2, logoKey: "logo_2", name: "백호물산", sector: "종합상사·물류",
+        price: 42000, grade: "A+", profit: 64, stable: 41, bubble: 85, envBudget: 4,
+        archetype: "greenwash_turnaround", desc: "화려한 탄소중립 광고와 달리 초기 환경예산이 극히 적은 기업"
+      },
+      {
+        id: 3, logoKey: "logo_3", name: "최준모빌리티", sector: "전기차·배터리",
+        price: 65000, grade: "A", profit: 68, stable: 70, bubble: 76, envBudget: 31,
+        archetype: "esg_downgrade", desc: "우수한 친환경 공정 보유, 중반 원가 압박으로 예산 축소 변수 존재"
+      },
+      {
+        id: 4, logoKey: "logo_4", name: "정빈푸드", sector: "식품·유통",
+        price: 28000, grade: "A", profit: 88, stable: 82, bubble: 29, envBudget: 6,
+        archetype: "greenwash_trap", desc: "거품이 낮고 실적이 뛰어나 보이나 실제 친환경 설비 투자는 미미함"
+      },
+      {
+        id: 5, logoKey: "logo_5", name: "안법건설", sector: "건설·인프라",
+        price: 35000, grade: "B+", profit: 55, stable: 48, bubble: 52, envBudget: 15,
+        archetype: "normal", desc: "전통 건설사, 안정적 수주와 무난한 환경 기준 준수"
+      },
+      {
+        id: 6, logoKey: "logo_6", name: "지웅테크", sector: "AI·클라우드",
+        price: 48000, grade: "B+", profit: 79, stable: 74, bubble: 61, envBudget: 22,
+        archetype: "tech_boom", desc: "고효율 데이터센터 냉각 기술을 보유한 기술 호황주"
+      },
+      {
+        id: 7, logoKey: "logo_7", name: "1-3반도체", sector: "전력·반도체",
+        price: 80000, grade: "B", profit: 84, stable: 80, bubble: 68, envBudget: 19,
+        archetype: "semi_boom", desc: "차세대 저전력 전력반도체 수요 폭증 수혜주"
+      },
+      {
+        id: 8, logoKey: "logo_8", name: "은총바이오", sector: "제약·바이오",
+        price: 55000, grade: "B", profit: 42, stable: 51, bubble: 74, envBudget: 25,
+        archetype: "bio_volatile", desc: "친환경 공정 바이오 의약품 개발사, 임상 결과에 따른 변동성 큼"
+      },
+      {
+        id: 9, logoKey: "logo_9", name: "리스펙트홀딩스", sector: "금융·지주",
+        price: 31000, grade: "C+", profit: 60, stable: 89, bubble: 22, envBudget: 8,
+        archetype: "governance", desc: "낮은 거품 지수와 주주환원·이사회 개편을 추진 중인 지배구조 개편주"
+      }
+    ];
+
+    const state = {
+      quarter: 1, // 1 ~ 12
+      maxQuarters: 12,
+      cash: 10000000, // 1,000만 원
+      selectedStockId: 1,
+      activeTab: "detail",
+      auditLeft: 3, // 환경예산 검증 3회 제한
+      discountActive: false, // 오보 당첨 시 다음 구매 30% 할인
+      trueEsgProfitCount: 0, // 진성 ESG 익절 횟수 (+800점)
+      greenwashLossCount: 0, // 그린워싱 손실 횟수 (-500점)
+      stocks: [],
+      holdings: {}, // stockId -> { qty, avgPrice, heldQuarters, buyPoints: [{q, price}] }
+      newsHistory: [],
+      shopCards: [],
+      dialogQueue: [],
+      gameOver: false
+    };
+
+    /* =========================================================================
+       3. 분기별 시나리오 이벤트 (뉴스 + 주가 변동 로직)
+       ========================================================================= */
+    const QUARTER_EVENTS = {
+      1: {
+        title: "정부, '녹색분류체계(K-Taxonomy) 공시 의무화' 예고",
+        illus: "news_law",
+        summary: "환경부 당국이 기업들의 실제 환경예산 집행 비율과 공시 등급 간 괴리를 정밀 조사하겠다고 발표했습니다.",
+        effects: {},
+        hints: [
+          { src: "증권가 찌라시", text: "정빈푸드, 친환경 인증 마크 3종 동시 획득… 일부 증권사 목표가 상향" },
+          { src: "외신 인용", text: "글로벌 빅테크, 데이터센터 전력 수급 계획 줄줄이 수정… 냉각 효율 기술 몸값 상승" },
+          { src: "애널리스트 칼럼", text: "리스펙트홀딩스, 다음 달 정례 이사회 개최 예정" }
+        ],
+        dialogs: [
+          "12분기 시장이 열렸습니다! 초기 자금 1,000만 원이 지급되었습니다.",
+          "주의하세요! 모든 종목은 매수 후 최대 4분기까지만 보유할 수 있으며, 초과 시 시장가로 자동 매도됩니다.",
+          "등급이 A+라도 실제 환경예산이 턱없이 적은 '그린워싱' 기업이 숨어 있습니다. 상단의 [환경예산 검증]이나 정보 상점을 활용해 보세요!"
+        ]
+      },
+      2: {
+        title: "글로벌 AI 데이터센터 전력난 심화, 저전력 칩·클라우드 각광",
+        illus: "news_boom",
+        summary: "전력 효율을 극대화한 AI 인프라와 차세대 전력반도체 기업에 기관 매수세가 집중되고 있습니다. 친환경 마케팅이 강한 식품주도 동반 강세입니다.",
+        effects: {
+          6: { pct: 0.45, note: "AI 냉각·클라우드 수주 폭증 (+45%)" },
+          7: { pct: 0.40, note: "저전력 반도체 공급 계약 체결 (+40%)" },
+          4: { pct: 0.15, note: "친환경 패키지 마케팅 호조로 단기 강세 (+15%)" }
+        },
+        hints: [
+          { src: "환경부 관계자 전언", text: "식품·포장재 업종 현장 점검 착수 검토 중… 시기는 미정" },
+          { src: "업계 소문", text: "AI 칩 수요 폭증에 반도체 업계 '이번이 마지막 호황'이라는 목소리" },
+          { src: "기업 공시", text: "주혁에너지, 해외 풍력단지 공급계약 협의 착수" }
+        ],
+        dialogs: ["2분기에는 전력 효율 기술주와 반도체 섹터에 강력한 호황 바람이 불고 있습니다!"]
+      },
+      3: {
+        title: "[긴급] 시민단체, 식품업계 '무늬만 친환경' 포장재 실태 고발",
+        illus: "news_greenwash",
+        summary: "겉으로는 A등급을 내세웠지만 실제 환경 설비 예산이 10% 미만인 식품 기업의 그린워싱 의혹이 제기되었습니다.",
+        effects: {
+          4: { pct: -0.55, note: "그린워싱 적발! 소비자 불매 및 과징금 (-55%)", greenwashCrash: true },
+          1: { pct: 0.12, note: "진성 친환경 에너지 기업으로 반사이익 (+12%)" }
+        },
+        hints: [
+          { src: "외신", text: "EU, 탄소국경조정 본격 시행을 앞두고 재생에너지 조달 의무 구체화 임박" },
+          { src: "증권가", text: "백호물산, 업계 최고 수준 탄소중립 로드맵 발표… 기관 매수 이어져" },
+          { src: "애널리스트 칼럼", text: "바이오 업계, 임상 일정 지연 우려 확산" }
+        ],
+        dialogs: ["정빈푸드의 그린워싱 실태가 적발되며 주가가 폭락했습니다! 거품이 낮아 보여도 환경예산을 꼭 확인해야 합니다."]
+      },
+      4: {
+        title: "탄소국경조정제도(CBAM) 본격 시행, 진성 재생에너지 수혜",
+        illus: "news_law",
+        summary: "수출 기업들의 재생에너지 조달 의무가 강화되면서 실제 친환경 발전 인프라를 갖춘 기업이 주목받습니다.",
+        effects: {
+          1: { pct: 0.50, note: "해상풍력·수소 장기 공급계약 체결 (+50%)" },
+          8: { pct: -0.18, note: "바이오 임상 일정 일부 지연 조정 (-18%)" }
+        },
+        hints: [
+          { src: "금감원 관계자", text: "대형 종합상사 환경 공시 표본 점검… 일부 수치 불일치 거론" },
+          { src: "업계 소문", text: "최준모빌리티, 신형 배터리 공정 투자 '대폭 확대' 검토" },
+          { src: "애널리스트 칼럼", text: "반도체 업계, 2차 수요 사이클 전망 엇갈려" }
+        ],
+        dialogs: ["1년차 마지막 분기입니다! 보유 기한(4분기)이 다 된 종목이 있는지 확인하세요."]
+      },
+      5: {
+        title: "[충격] 종합상사 친환경 물류 프로젝트 허위 공시 적발!",
+        illus: "news_greenwash",
+        summary: "환경예산 4%에 불과했던 대형 상사의 탄소중립 보고서가 허위로 드러나 등급 강등 위기에 처했습니다.",
+        effects: {
+          2: { pct: -0.60, note: "그린워싱 적발 폭락! 등급 A+ -> C 강등 (-60%)", greenwashCrash: true, newGrade: "C", newBubble: 92 },
+          9: { pct: 0.12, note: "지배구조 투명성 재평가 (+12%)" }
+        },
+        hints: [
+          { src: "원자재 시황", text: "배터리 핵심 광물 가격 연일 상승… 완성차·배터리 업계 원가 부담 호소" },
+          { src: "애널리스트", text: "백호물산 사태로 종합상사 업종 전반 불신… 바닥 확인까지 시간 필요" },
+          { src: "증권가", text: "금융당국, 지주사 이사회 독립성 개선안 마련 중" }
+        ],
+        dialogs: ["2년 1분기! 거품 지수가 85에 달하던 백호물산이 결국 그린워싱 적발로 무너졌습니다."]
+      },
+      6: {
+        title: "원자재 가격 급등, 전기차·배터리 업계 '환경예산 축소' 선언",
+        illus: "news_bubble",
+        summary: "수익성 방어를 위해 일부 모빌리티 기업이 친환경 공정 R&D 예산을 대폭 삭감하기로 결정했습니다.",
+        effects: {
+          3: { pct: -0.24, note: "환경예산 축소 발표로 ESG 등급 A -> B 하락 (-24%)", newGrade: "B", newEnv: 14 },
+          7: { pct: 0.45, note: "전력반도체 2차 호황 사이클 진입 (+45%)" }
+        },
+        hints: [
+          { src: "금융위 관계자", text: "기업 밸류업 후속 방안, 이달 내 발표 가능성" },
+          { src: "업계 소문", text: "은총바이오, 차세대 신약 임상 결과 곧 공개… 업계선 '기대 이상' 전언" },
+          { src: "증권가", text: "지웅테크, 신규 데이터센터 증설 발표… 다음 분기 실적 서프라이즈 기대" }
+        ],
+        dialogs: ["원래 진성 ESG 기업이던 최준모빌리티가 예산을 줄이면서 등급이 하락했습니다. 기업은 계속 변합니다!"]
+      },
+      7: {
+        title: "금융당국 '기업 밸류업·이사회 독립성 강화' 지배구조 개편안 발표",
+        illus: "news_law",
+        summary: "저평가된 지주사들의 자사주 소각과 투명한 감사위원회 설치가 의무화됩니다.",
+        effects: {
+          9: { pct: 0.55, note: "지배구조 개편 모범 기업 선정 급등 (+55%)", newGrade: "B+" },
+          8: { pct: 0.40, note: "친환경 바이오 신약 기술수출 성공 (+40%)" }
+        },
+        hints: [
+          { src: "외신", text: "투기 자금이 바이오 테마로 쏠림… 금융당국 '과열 점검' 언급" },
+          { src: "내부자 전언", text: "백호물산 신임 경영진 구성 막바지… 외부 환경감사 도입 검토" },
+          { src: "애널리스트 칼럼", text: "리스펙트홀딩스 급등, 추가 상승 여력은 제한적이라는 시각" }
+        ],
+        dialogs: ["ESG의 'G(지배구조)' 개혁 바람이 불면서 리스펙트홀딩스가 강하게 반등하고 있습니다!"]
+      },
+      8: {
+        title: "백호물산, 경영진 전면 교체 및 환경예산 35% 확대 '쇄신안' 발표",
+        illus: "news_turnaround",
+        summary: "그린워싱 오명을 벗기 위해 외부 환경감사를 도입하고 대규모 친환경 설비 투자를 집행합니다. 한편 단기 과열 테마주에는 차익실현 매물이 나왔습니다.",
+        effects: {
+          2: { pct: 0.90, note: "전면적 ESG 쇄신 선언! 주가 +90% 폭등", newGrade: "A", newEnv: 35, newBubble: 45, becomesTrueEsg: true },
+          8: { pct: -0.25, note: "바이오 단기 과열 해소 조정 (-25%)" }
+        },
+        hints: [
+          { src: "중앙은행 인사", text: "글로벌 금리 인하 시점이 앞당겨질 가능성 시사" },
+          { src: "증권가", text: "정빈푸드 저가 매수 기회… 실적은 여전히 견조" },
+          { src: "업계 소문", text: "안법건설, 지방 SOC 대형 수주 임박설" }
+        ],
+        dialogs: ["놀랍습니다! 백호물산이 뼈를 깎는 쇄신안을 내놓으며 진짜 친환경 기업으로 거듭났습니다. 단, 바이오는 과열이 식으며 조정을 받았네요."]
+      },
+      9: {
+        title: "글로벌 금리 인하기 진입, 친환경 인프라·기술주 동반 강세",
+        illus: "news_boom",
+        summary: "자금 조달 비용이 낮아지면서 대규모 설비 투자가 필요한 에너지·AI·건설 기업들의 실적이 개선됩니다.",
+        effects: {
+          1: { pct: 0.40, note: "금리 인하 수혜 및 배당 확대 (+40%)" },
+          6: { pct: 0.45, note: "그린 데이터센터 증설 호황 (+45%)" },
+          5: { pct: 0.15, note: "SOC 수주 및 조달비용 개선 (+15%)" }
+        },
+        hints: [
+          { src: "EU 관보", text: "공급망 실사법, 시행 유예 없이 예정대로 진행" },
+          { src: "애널리스트 칼럼", text: "전기차 업계, 가격 인하 경쟁으로 마진 압박 심화" },
+          { src: "증권가", text: "주혁에너지, 이미 많이 올라 차익실현 매물 우려" }
+        ],
+        dialogs: ["3년차에 접어들었습니다! 진성 ESG 기업들의 장기 경쟁력이 빛을 발하고 있습니다."]
+      },
+      10: {
+        title: "EU 공급망 실사법 전면 발효, 협력사 탄소배출 관리 필수화",
+        illus: "news_law",
+        summary: "공급망 전반의 실제 환경예산 집행 내역을 입증하지 못한 기업들은 유럽 수출길이 막힙니다.",
+        effects: {
+          3: { pct: -0.35, note: "예산 축소 후유증으로 유럽 수출 차질 (-35%)" },
+          4: { pct: -0.30, note: "공급망 실사 탈락 추가 하락 (-30%)", greenwashCrash: true }
+        },
+        hints: [
+          { src: "정부 발표 예고", text: "2030 NDC 중간 점검… 환경예산 비중 높은 기업 세제 혜택 검토" },
+          { src: "연기금 관계자", text: "지배구조 우수 기업 중심으로 비중 확대 검토" },
+          { src: "업계 소문", text: "지웅테크, 대규모 분식 의혹 제기" }
+        ],
+        dialogs: ["EU 공급망 실사법이 발효되면서 실제 환경예산이 부족한 기업들이 다시 타격을 입었습니다."]
+      },
+      11: {
+        title: "2030 NDC 중간 점검 인센티브 및 차세대 전력망 국가 프로젝트 발주",
+        illus: "news_turnaround",
+        summary: "실제 환경예산 비중 30% 이상 기업에 법인세 감면이 부여되고, 국민연금 등 기관은 지배구조 우수 기업 비중을 확대합니다.",
+        effects: {
+          1: { pct: 0.45, note: "국가 전력망 핵심 사업자 선정 및 세제 혜택 (+45%)" },
+          2: { pct: 0.40, note: "ESG 턴어라운드 인정, 첫 흑자 전환 (+40%)" },
+          9: { pct: 0.40, note: "연기금 매수세 유입으로 신고가 경신 (+40%)", newGrade: "A" }
+        },
+        hints: [
+          { src: "컨퍼런스 관계자", text: "AI 친환경 냉각 혁신 컨퍼런스 다음 달 개최… 빅테크 협약설" },
+          { src: "애널리스트 칼럼", text: "결산기 배당 확대 기대감… 지주사 주목" },
+          { src: "증권가", text: "백호물산 급등 피로감… 연말 조정 가능성" }
+        ],
+        dialogs: ["다음 분기가 마지막 12분기입니다! 최종 정산 전까지 포트폴리오를 잘 정리하세요."]
+      },
+      12: {
+        title: "3년차 결산: ESG 투자 성과 최종 평가의 날",
+        illus: "news_boom",
+        summary: "초거대 AI 친환경 냉각 컨퍼런스에서 글로벌 빅테크와의 협약이 발표되었고, 결산 배당이 확정되었습니다. 시장의 모든 평가와 실제 환경 기여도가 최종 점수에 반영됩니다.",
+        effects: {
+          6: { pct: 0.30, note: "글로벌 빅테크와 친환경 클라우드 동맹 (+30%)" },
+          9: { pct: 0.15, note: "결산 배당 확정 강세 (+15%)" },
+          1: { pct: 0.12, note: "견조한 결산 실적 마무리 (+12%)" }
+        },
+        hints: [],
+        dialogs: ["마지막 12분기입니다! 이제 [최종 결산 및 랭킹 보기]를 눌러 당신의 ESG 투자 등급을 확인하세요!"]
+      }
+    };
+
+    /* =========================================================================
+       4. 정보 상점 기밀 카드 풀 (분기별 노출 구간 적용, C: 80만 / B: 180만 / A: 350만 원, 약 20% 오보)
+       ========================================================================= */
+    const INTEL_POOL = [
+      // ── C등급 (80만 원): 방향성 위주의 모호한 정보 ──
+      { id: "c1", from: 1, to: 6, grade: "C", basePrice: 800000, sectorHint: "금융·지주 섹터",
+        title: "리스펙트홀딩스 이사회 개편 내부 문건", illus: "news_law", isFake: false,
+        detail: "리스펙트홀딩스(C+)는 거품 지수가 22로 매우 낮고, 금융당국의 지배구조 개편안(7분기)과 연기금 매수세(11분기)의 최대 수혜주로 급등할 예정입니다." },
+      { id: "c2f", from: 1, to: 8, grade: "C", basePrice: 800000, sectorHint: "건설·인프라 섹터",
+        title: "안법건설 하도급 계약 소문", illus: "news_fake", isFake: true,
+        detail: "[미확인 오보] 안법건설이 다음 분기 200% 폭등한다는 찌라시는 근거 없는 소문으로 판명되었습니다! (다음 정보 구매 30% 할인권 지급)" },
+      { id: "c3", from: 1, to: 2, grade: "C", basePrice: 800000, sectorHint: "식품·유통 섹터",
+        title: "환경부 식품업계 현장 점검 계획서", illus: "news_law", isFake: false,
+        detail: "환경부가 식품·포장재 업종 친환경 표시 실태 점검에 착수합니다. A등급 식품 기업의 실제 환경예산이 낮다면 3분기 이후 큰 충격이 예상됩니다." },
+      { id: "c4", from: 1, to: 4, grade: "C", basePrice: 800000, sectorHint: "종합상사·물류 섹터",
+        title: "금감원 환경 공시 표본 점검 메모", illus: "news_greenwash", isFake: false,
+        detail: "금감원이 대형 종합상사의 환경 공시 표본 점검에서 수치 불일치를 발견했습니다. 5분기 전후로 문제가 공개될 가능성이 높습니다." },
+      { id: "c5", from: 2, to: 6, grade: "C", basePrice: 800000, sectorHint: "제약·바이오 섹터",
+        title: "은총바이오 임상 일정 내부 메모", illus: "news_bubble", isFake: false,
+        detail: "은총바이오는 4분기에 임상 일정 지연(-18%)을 겪지만, 7분기에는 기술수출 성공으로 +40% 반등합니다. 단 8분기에는 단기 과열 조정(-25%)이 옵니다." },
+      { id: "c6", from: 5, to: 8, grade: "C", basePrice: 800000, sectorHint: "금융·거시 섹터",
+        title: "중앙은행 금리 인하 시그널 요약", illus: "news_boom", isFake: false,
+        detail: "9분기 금리 인하기 진입으로 대규모 설비 투자 업종(에너지·AI·건설)이 동반 강세를 보입니다. 특히 에너지와 AI 클라우드 기업이 유력합니다." },
+      { id: "c7", from: 6, to: 9, grade: "C", basePrice: 800000, sectorHint: "수출·모빌리티 섹터",
+        title: "EU 공급망 실사법 시행 대비 보고서", illus: "news_law", isFake: false,
+        detail: "10분기 공급망 실사법 발효로 환경예산이 부족한 기업이 타격을 받습니다. 예산을 축소한 모빌리티와 그린워싱 전력이 있는 식품 기업이 위험합니다." },
+      { id: "c8", from: 8, to: 10, grade: "C", basePrice: 800000, sectorHint: "정책·인프라 섹터",
+        title: "2030 NDC 중간 점검 세제 혜택 초안", illus: "news_law", isFake: false,
+        detail: "11분기에 환경예산 30% 이상 기업에 법인세 감면이 부여됩니다. 에너지 대장주와 쇄신한 기업, 지배구조 우수 기업이 수혜를 봅니다." },
+      { id: "c9", from: 10, to: 11, grade: "C", basePrice: 800000, sectorHint: "결산·배당 섹터",
+        title: "결산기 배당 정책 요약", illus: "news_boom", isFake: false,
+        detail: "12분기 결산 배당 확정으로 지주사 주가가 소폭 강세를 보이고, 데이터센터 협약 발표가 있는 AI 클라우드 기업도 오를 전망입니다." },
+
+      // ── B등급 (180만 원): 종목·방향이 구체적인 정보 ──
+      { id: "b1", from: 1, to: 1, grade: "B", basePrice: 1800000, sectorHint: "AI·반도체 기술 섹터",
+        title: "저전력 데이터센터 및 반도체 수주 리스트", illus: "news_boom", isFake: false,
+        detail: "지웅테크(환경예산 22%)와 1-3반도체(환경예산 19%)는 2분기에 전력난 수혜로 +40~45% 급등합니다. 같은 분기 정빈푸드의 +15% 강세는 일시적입니다." },
+      { id: "b1b", from: 3, to: 5, grade: "B", basePrice: 1800000, sectorHint: "AI·반도체 기술 섹터",
+        title: "전력반도체 2차 사이클 수주 전망", illus: "news_boom", isFake: false,
+        detail: "1-3반도체는 6분기 2차 호황 사이클로 +45% 오릅니다. 지웅테크는 9분기 그린 데이터센터 증설 때까지 큰 호재가 없습니다." },
+      { id: "b2", from: 2, to: 5, grade: "B", basePrice: 1800000, sectorHint: "전기차·모빌리티 섹터",
+        title: "최준모빌리티 R&D 예산 회의록", illus: "news_bubble", isFake: false,
+        detail: "최준모빌리티(A)는 초기엔 진성 ESG지만 6분기 원자재 압박으로 환경예산을 31%→14%로 축소해 등급이 하락합니다. 10분기에는 EU 실사법으로 추가 하락(-35%)합니다." },
+      { id: "b3", from: 1, to: 3, grade: "B", basePrice: 1800000, sectorHint: "친환경 에너지 섹터",
+        title: "주혁에너지 CBAM 수혜 시나리오", illus: "news_boom", isFake: false,
+        detail: "주혁에너지(환경예산 38%)는 3분기 소폭 반사이익(+12%) 후 4분기 CBAM 시행과 장기 공급계약으로 +50% 급등합니다." },
+      { id: "b4", from: 6, to: 7, grade: "B", basePrice: 1800000, sectorHint: "제약·바이오 섹터",
+        title: "바이오 테마 과열 점검 리포트", illus: "news_bubble", isFake: false,
+        detail: "금융당국이 바이오 테마 과열을 점검 중입니다. 7분기 기술수출로 오른 은총바이오는 8분기에 -25% 조정을 받습니다. 7분기 상승분만 먹고 빠지는 편이 안전합니다." },
+      { id: "b5", from: 5, to: 7, grade: "B", basePrice: 1800000, sectorHint: "종합상사·물류 섹터",
+        title: "백호물산 신임 경영진 쇄신 TF 보고", illus: "news_turnaround", isFake: false,
+        detail: "허위 공시로 무너진 백호물산이 8분기에 경영진 교체와 환경예산 35% 확대를 발표하며 +90% 반등합니다." },
+      { id: "b6", from: 7, to: 8, grade: "B", basePrice: 1800000, sectorHint: "AI·건설 섹터",
+        title: "금리 인하 수혜 종목 스크리닝", illus: "news_boom", isFake: false,
+        detail: "9분기 금리 인하로 주혁에너지(+40%), 지웅테크(+45%), 안법건설(+15%)이 오릅니다. 지웅테크의 상승폭이 가장 큽니다." },
+      { id: "b7", from: 10, to: 11, grade: "B", basePrice: 1800000, sectorHint: "AI·클라우드 섹터",
+        title: "AI 친환경 냉각 컨퍼런스 협약 초안", illus: "news_boom", isFake: false,
+        detail: "12분기 컨퍼런스에서 글로벌 빅테크와 지웅테크의 협약이 발표되어 +30% 오릅니다." },
+      { id: "b8f", from: 3, to: 5, grade: "B", basePrice: 1800000, sectorHint: "전기차·모빌리티 섹터",
+        title: "[미확인] 최준모빌리티 신형 배터리 대박설", illus: "news_fake", isFake: true,
+        detail: "[미확인 오보] 최준모빌리티가 6분기에 +80% 폭등한다는 정보는 허위로 밝혀졌습니다. 실제로는 환경예산 축소로 하락합니다! (다음 구매 30% 할인권 지급)" },
+      { id: "b9f", from: 8, to: 10, grade: "B", basePrice: 1800000, sectorHint: "AI·클라우드 섹터",
+        title: "[미확인] 지웅테크 분식회계 확정설", illus: "news_fake", isFake: true,
+        detail: "[미확인 오보] 지웅테크의 분식회계 확정설은 공매도 세력의 허위 정보였습니다. 지웅테크는 오히려 12분기에 +30% 오릅니다. (다음 구매 30% 할인권 지급)" },
+
+      // ── A등급 (350만 원): 확정에 가까운 상세 정보 ──
+      { id: "a1", from: 1, to: 2, grade: "A", basePrice: 3500000, sectorHint: "식품·유통 A등급 기업",
+        title: "[극비] 정빈푸드 실제 환경 설비 감사 보고서", illus: "news_greenwash", isFake: false,
+        detail: "정빈푸드(A등급)는 수익(88)·안정(82)이 높고 거품(29)이 낮아 보이지만 실제 환경예산은 6%에 불과한 그린워싱 기업입니다! 2분기에 +15% 오르지만 3분기에 -55% 폭락하고, 10분기에도 -30% 추가 하락합니다." },
+      { id: "a2", from: 1, to: 4, grade: "A", basePrice: 3500000, sectorHint: "종합상사·물류 A+등급 기업",
+        title: "[극비] 백호물산 이중장부 및 쇄신 로드맵", illus: "news_turnaround", isFake: false,
+        detail: "백호물산(A+)은 초기 환경예산 4%의 그린워싱으로 5분기에 -60% 폭락하지만, 8분기 경영진 교체와 예산 35% 확대로 +90% 대반등하고 11분기에도 +40% 오릅니다." },
+      { id: "a3", from: 3, to: 8, grade: "A", basePrice: 3500000, sectorHint: "친환경 에너지 섹터",
+        title: "[극비] 주혁에너지 장기 공급계약 및 세제 혜택 로드맵", illus: "news_boom", isFake: false,
+        detail: "주혁에너지(환경예산 38%)는 9분기 금리 인하(+40%), 11분기 국가 전력망 선정과 세제 혜택(+45%)으로 오릅니다. 4분기 +50% 급등 이후에는 한동안 조정 구간입니다." },
+      { id: "a4", from: 9, to: 11, grade: "A", basePrice: 3500000, sectorHint: "결산 종합",
+        title: "[극비] 11~12분기 연기금·결산 수급 분석", illus: "news_boom", isFake: false,
+        detail: "11분기에 주혁에너지(+45%), 백호물산(+40%), 리스펙트홀딩스(+40%)가 오르고, 12분기에는 지웅테크(+30%), 리스펙트홀딩스(+15%), 주혁에너지(+12%)가 오릅니다." },
+      { id: "a5f", from: 1, to: 6, grade: "A", basePrice: 3500000, sectorHint: "친환경 에너지 섹터",
+        title: "[미확인 오보] 주혁에너지 해상풍력 전면 백지화설", illus: "news_fake", isFake: true,
+        detail: "[미확인 오보] 주혁에너지가 사업을 철수한다는 정보는 공매도 세력의 가짜 뉴스였습니다! 주혁에너지는 환경예산 38%의 진성 대장주입니다. (다음 구매 30% 할인권 지급)" },
+      { id: "a6", from: 4, to: 6, grade: "A", basePrice: 3500000, sectorHint: "금융·지주 섹터",
+        title: "[극비] 리스펙트홀딩스 지배구조 개편 수혜 분석", illus: "news_law", isFake: false,
+        detail: "리스펙트홀딩스는 5분기 +12%, 7분기 지배구조 개편안 발표로 +55% 급등합니다. 이후 11분기에 연기금 매수세로 +40% 한 번 더 오릅니다." },
+      { id: "a7", from: 7, to: 9, grade: "A", basePrice: 3500000, sectorHint: "전기차·모빌리티 A등급 기업",
+        title: "[극비] 최준모빌리티 EU 실사 탈락 통보서", illus: "news_bubble", isFake: false,
+        detail: "예산을 줄여 등급이 B로 떨어진 최준모빌리티는 10분기 EU 공급망 실사에서 탈락해 -35% 하락합니다. 이 시점 이전에 정리해야 합니다." },
+      { id: "a8f", from: 4, to: 8, grade: "A", basePrice: 3500000, sectorHint: "식품·유통 A등급 기업",
+        title: "[미확인 오보] 정빈푸드 환경 인증 재취득 반등설", illus: "news_fake", isFake: true,
+        detail: "[미확인 오보] 정빈푸드가 친환경 인증을 재취득해 9분기에 +80% 반등한다는 소문은 허위였습니다. 실제로는 10분기에 추가 하락합니다. (다음 구매 30% 할인권 지급)" }
+    ];
+
+    /* =========================================================================
+       5. 초기화 및 렌더링
+       ========================================================================= */
+    function initGame() {
+      state.quarter = 1;
+      state.cash = 10000000;
+      state.selectedStockId = 1;
+      state.activeTab = "detail";
+      state.auditLeft = 3;
+      state.discountActive = false;
+      state.trueEsgProfitCount = 0;
+      state.greenwashLossCount = 0;
+      state.gameOver = false;
+      state.boughtIntel = [];
+      state.shownIntel = {};
+      state.scoredStocks = { esg: [], gw: [] };
+      state.started = false;
+      state.pendingSettlement = null;
+      state.runId = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+      state.stocks = INITIAL_STOCKS.map(s => ({
+        ...s,
+        prevPrice: s.price,
+        history: [s.price],
+        envRevealed: false,
+        isTrueEsg: s.archetype === "true_esg" || s.archetype === "esg_downgrade",
+        isGreenwash: s.archetype === "greenwash_trap" || s.archetype === "greenwash_turnaround"
+      }));
+
+      state.holdings = {};
+      state.newsHistory = [];
+      state.dialogQueue = [];
+
+      // 브로커 배경 및 초상화 세팅
+      document.getElementById("img-broker-bg").src = ASSETS.broker_bg;
+      document.getElementById("broker-avatar-box").innerHTML = renderAssetImg("broker", "브로커", "width:58px;height:58px;");
+
+      refreshShopCards();
+      triggerQuarterEvent(1, true);
+      renderAll();
+    }
+
+    function formatWon(num) {
+      return Math.round(num).toLocaleString("ko-KR") + "원";
+    }
+
+    function getGradeClass(grade) {
+      if (grade.startsWith("A")) return "grade-A";
+      if (grade.startsWith("B")) return "grade-B";
+      return "grade-C";
+    }
+
+    function getTotalAssets() {
+      let stockVal = 0;
+      for (const [idStr, h] of Object.entries(state.holdings)) {
+        const st = state.stocks.find(s => s.id === Number(idStr));
+        if (st && h.qty > 0) stockVal += st.price * h.qty;
+      }
+      return state.cash + stockVal;
+    }
+
+    function renderAll() {
+      // 상단 상태바
+      const yr = Math.ceil(state.quarter / 4);
+      const qInYr = ((state.quarter - 1) % 4) + 1;
+      document.getElementById("ui-quarter").textContent = `${yr}년 ${qInYr}분기 (${state.quarter}/${state.maxQuarters})`;
+      document.getElementById("ui-cash").textContent = formatWon(state.cash);
+      document.getElementById("ui-user").textContent = loggedIn() ? window.Cloud.nickname : "게스트";
+      document.getElementById("ui-total").textContent = formatWon(getTotalAssets());
+
+      saveProgress();
+
+      const auditBtn = document.getElementById("btn-audit");
+      auditBtn.textContent = `🔍 환경예산 검증 (${state.auditLeft}/3)`;
+      auditBtn.disabled = state.auditLeft <= 0 || state.gameOver;
+
+      const nextBtn = document.getElementById("btn-next-quarter");
+      if (state.quarter >= state.maxQuarters) {
+        nextBtn.textContent = "🏆 최종 결산 및 랭킹 보기";
+        nextBtn.className = "pixel-btn btn-gold";
+      } else {
+        nextBtn.textContent = "다음 분기 진행 ▶";
+        nextBtn.className = "pixel-btn btn-cyan";
+      }
+
+      document.getElementById("discount-badge").style.display = state.discountActive ? "inline-block" : "none";
+
+      renderStockList();
+      renderDetailView();
+      renderNewsView();
+      renderShopView();
+    }
+
+    function renderStockList() {
+      const container = document.getElementById("stock-list");
+      container.innerHTML = state.stocks.map(s => {
+        const diff = s.price - s.prevPrice;
+        const pct = s.prevPrice > 0 ? ((diff / s.prevPrice) * 100).toFixed(1) : "0.0";
+        const colorClass = diff > 0 ? "price-up" : diff < 0 ? "price-down" : "price-flat";
+        const arrow = diff > 0 ? "▲" : diff < 0 ? "▼" : "-";
+        const hold = state.holdings[s.id];
+        const isSelected = s.id === state.selectedStockId;
+
+        return `
+          <div class="stock-item ${isSelected ? "active" : ""}" onclick="selectStock(${s.id})">
+            <div class="stock-left">
+              <div class="logo-wrap">${renderAssetImg(s.logoKey, s.name)}</div>
+              <div>
+                <div>
+                  <strong>${s.name}</strong>
+                  <span class="grade-badge ${getGradeClass(s.grade)}">${s.grade}</span>
+                </div>
+                <div style="font-size:11px; color:var(--text-sub);">
+                  ${s.sector}
+                  ${hold && hold.qty > 0 ? `<span style="color:var(--accent-gold);"> · 보유 ${hold.qty}주(${hold.heldQuarters}/4분기)</span>` : ""}
+                </div>
+              </div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-weight:bold;">${formatWon(s.price)}</div>
+              <div class="${colorClass}" style="font-size:11px;">${arrow} ${pct}%</div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderPixelGauge(elId, value, colorClass) {
+      const el = document.getElementById(elId);
+      const filledCount = Math.round(value / 10);
+      let html = "";
+      for (let i = 1; i <= 10; i++) {
+        html += `<div class="gauge-block ${i <= filledCount ? colorClass : ""}"></div>`;
+      }
+      el.innerHTML = html;
+    }
+
+    function renderDetailView() {
+      const s = state.stocks.find(st => st.id === state.selectedStockId);
+      if (!s) return;
+
+      const diff = s.price - s.prevPrice;
+      const pct = s.prevPrice > 0 ? ((diff / s.prevPrice) * 100).toFixed(1) : "0.0";
+      const colorClass = diff > 0 ? "price-up" : diff < 0 ? "price-down" : "price-flat";
+
+      document.getElementById("detail-header").innerHTML = `
+        <div style="display:flex; align-items:center; gap:12px;">
+          <div class="logo-wrap" style="width:48px; height:48px;">${renderAssetImg(s.logoKey, s.name, "width:42px;height:42px;")}</div>
+          <div>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <strong style="font-size:18px;">${s.name}</strong>
+              <span class="grade-badge ${getGradeClass(s.grade)}">ESG ${s.grade}</span>
+              <span class="tag-pill">${s.sector}</span>
+            </div>
+            <div style="font-size:12px; color:var(--text-sub); margin-top:4px;">${s.desc}</div>
+          </div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:20px; font-weight:bold;">${formatWon(s.price)}</div>
+          <div class="${colorClass}" style="font-size:13px;">전분기 대비 ${diff >= 0 ? "+" : ""}${formatWon(diff)} (${pct}%)</div>
+        </div>
+      `;
+
+      document.getElementById("val-profit").textContent = `${s.profit} / 100`;
+      document.getElementById("val-stable").textContent = `${s.stable} / 100`;
+      document.getElementById("val-bubble").textContent = `${s.bubble} / 100`;
+
+      renderPixelGauge("gauge-profit", s.profit, "filled-cyan");
+      renderPixelGauge("gauge-stable", s.stable, "filled-green");
+      renderPixelGauge("gauge-bubble", s.bubble, s.bubble >= 75 ? "filled-red" : "filled-gold");
+
+      const envEl = document.getElementById("val-env-budget");
+      if (s.envRevealed) {
+        const isGood = s.envBudget >= 25;
+        envEl.style.color = isGood ? "var(--accent-green)" : "var(--accent-red)";
+        envEl.textContent = `실제 환경예산 비중: ${s.envBudget}% (${isGood ? "진성 친환경 투자 우수" : "경고: 환경 투자 매우 저조"})`;
+      } else {
+        envEl.style.color = "var(--accent-gold)";
+        envEl.textContent = "🔒 미열람 (상단 '환경예산 검증'으로 500만 원 소모 후 열람 가능)";
+      }
+
+      // 보유 정보
+      const h = state.holdings[s.id] || { qty: 0, avgPrice: 0, heldQuarters: 0, buyPoints: [] };
+      document.getElementById("hold-qty").textContent = `${h.qty}주`;
+      document.getElementById("hold-avg").textContent = h.qty > 0 ? formatWon(h.avgPrice) : "-";
+      document.getElementById("hold-term").textContent = `${h.heldQuarters} / 4분기`;
+
+      const pnlEl = document.getElementById("hold-pnl");
+      if (h.qty > 0) {
+        const pnl = (s.price - h.avgPrice) * h.qty;
+        const pnlPct = (((s.price - h.avgPrice) / h.avgPrice) * 100).toFixed(1);
+        pnlEl.className = pnl > 0 ? "price-up" : pnl < 0 ? "price-down" : "";
+        pnlEl.textContent = `${pnl >= 0 ? "+" : ""}${formatWon(pnl)} (${pnlPct}%)`;
+      } else {
+        pnlEl.className = "";
+        pnlEl.textContent = "0원 (0.0%)";
+      }
+
+      const maxBuy = Math.floor(state.cash / s.price);
+      document.getElementById("max-buy-info").textContent = `최대 매수 가능 ${maxBuy}주`;
+      document.getElementById("max-sell-info").textContent = `보유 ${h.qty}주`;
+
+      drawChart(s, h);
+    }
+
+    /* =========================================================================
+       6. 주가 꺾은선 도트 차트 (Canvas)
+       ========================================================================= */
+    function drawChart(stock, holding) {
+      const canvas = document.getElementById("priceChart");
+      const ctx = canvas.getContext("2d");
+      const W = canvas.width;
+      const H = canvas.height;
+      ctx.clearRect(0, 0, W, H);
+
+      const prices = stock.history;
+      const padL = 62, padR = 24, padT = 22, padB = 28;
+      const chartW = W - padL - padR;
+      const chartH = H - padT - padB;
+
+      let minP = Math.min(...prices);
+      let maxP = Math.max(...prices);
+      if (holding && holding.qty > 0) {
+        minP = Math.min(minP, holding.avgPrice);
+        maxP = Math.max(maxP, holding.avgPrice);
+      }
+      if (minP === maxP) {
+        minP *= 0.9;
+        maxP *= 1.1;
+      } else {
+        const margin = (maxP - minP) * 0.12;
+        minP = Math.max(1000, minP - margin);
+        maxP += margin;
+      }
+
+      document.getElementById("chart-minmax").textContent =
+        `최고 ${formatWon(Math.max(...prices))} / 최저 ${formatWon(Math.min(...prices))}`;
+
+      // 픽셀 격자선
+      ctx.strokeStyle = "#1E222B";
+      ctx.lineWidth = 2;
+      for (let i = 0; i <= 4; i++) {
+        const y = padT + (chartH / 4) * i;
+        ctx.beginPath();
+        ctx.moveTo(padL, y);
+        ctx.lineTo(W - padR, y);
+        ctx.stroke();
+
+        const labelVal = Math.round(maxP - ((maxP - minP) / 4) * i);
+        ctx.fillStyle = "#868E96";
+        ctx.font = "11px Galmuri11, monospace";
+        ctx.textAlign = "right";
+        ctx.fillText(labelVal.toLocaleString(), padL - 8, y + 4);
+      }
+
+      const getX = (idx) => {
+        if (prices.length === 1) return padL + chartW / 2;
+        return padL + (chartW / (prices.length - 1)) * idx;
+      };
+      const getY = (val) => padT + chartH - ((val - minP) / (maxP - minP)) * chartH;
+
+      // 평균 매수가 점선 표시
+      if (holding && holding.qty > 0) {
+        const avgY = getY(holding.avgPrice);
+        ctx.save();
+        ctx.strokeStyle = "#FFD43B";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.moveTo(padL, avgY);
+        ctx.lineTo(W - padR, avgY);
+        ctx.stroke();
+        ctx.fillStyle = "#FFD43B";
+        ctx.textAlign = "left";
+        ctx.fillText(`평균매수 ${Math.round(holding.avgPrice).toLocaleString()}원`, padL + 6, avgY - 6);
+        ctx.restore();
+      }
+
+      // 주가 꺾은선
+      ctx.strokeStyle = "#3EE0F5";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      prices.forEach((p, idx) => {
+        const x = getX(idx);
+        const y = getY(p);
+        if (idx === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      // 각 분기 사각 도트 & X축 분기 라벨
+      prices.forEach((p, idx) => {
+        const x = getX(idx);
+        const y = getY(p);
+        ctx.fillStyle = idx === prices.length - 1 ? "#F04452" : "#3EE0F5";
+        ctx.fillRect(x - 4, y - 4, 8, 8);
+
+        ctx.fillStyle = "#9AA1AC";
+        ctx.textAlign = "center";
+        ctx.fillText(`${idx + 1}Q`, x, H - 8);
+      });
+
+      // 매수 지점 핀 표시
+      if (holding && holding.buyPoints && holding.buyPoints.length > 0) {
+        holding.buyPoints.forEach(bp => {
+          const idx = bp.q - 1;
+          if (idx >= 0 && idx < prices.length) {
+            const x = getX(idx);
+            const y = getY(bp.price);
+            ctx.fillStyle = "#FFD43B";
+            ctx.beginPath();
+            ctx.moveTo(x, y - 10);
+            ctx.lineTo(x - 6, y - 20);
+            ctx.lineTo(x + 6, y - 20);
+            ctx.closePath();
+            ctx.fill();
+          }
+        });
+      }
+    }
+
+    /* =========================================================================
+       7. 매수 / 매도 / 정밀 검증
+       ========================================================================= */
+    function selectStock(id) {
+      state.selectedStockId = id;
+      renderAll();
+    }
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+      document.getElementById("tab-detail").classList.toggle("active", tab === "detail");
+      document.getElementById("tab-news").classList.toggle("active", tab === "news");
+      document.getElementById("tab-shop").classList.toggle("active", tab === "shop");
+
+      document.getElementById("view-detail").style.display = tab === "detail" ? "block" : "none";
+      document.getElementById("view-news").style.display = tab === "news" ? "block" : "none";
+      document.getElementById("view-shop").style.display = tab === "shop" ? "block" : "none";
+
+      if (tab === "news") {
+        document.getElementById("news-badge").style.display = "none";
+      }
+    }
+
+    function buyStock(ratio) {
+      if (state.gameOver) return;
+      const s = state.stocks.find(st => st.id === state.selectedStockId);
+      const budget = state.cash * ratio;
+      const qty = Math.floor(budget / s.price);
+      if (qty <= 0) {
+        pushDialog("수석 애널리스트 서연", "analyst", "보유 현금이 부족하여 1주도 매수할 수 없습니다.");
+        return;
+      }
+
+      const cost = qty * s.price;
+      state.cash -= cost;
+
+      if (!state.holdings[s.id]) {
+        state.holdings[s.id] = { qty: 0, avgPrice: 0, heldQuarters: 0, buyPoints: [] };
+      }
+      const h = state.holdings[s.id];
+      const totalCost = h.avgPrice * h.qty + cost;
+      h.qty += qty;
+      h.avgPrice = totalCost / h.qty;
+      h.buyPoints.push({ q: state.quarter, price: s.price });
+      state.qLog.trades.push({ type: "buy", name: s.name, qty, amount: cost, pnl: 0, auto: false });
+
+      pushDialog("수석 애널리스트 서연", "analyst", `${s.name} ${qty}주를 ${formatWon(cost)}에 매수했습니다. (보유 기한 최대 4분기)`);
+      renderAll();
+    }
+
+    function sellStock(ratio, autoForced = false, targetStockId = null) {
+      const sid = targetStockId || state.selectedStockId;
+      const s = state.stocks.find(st => st.id === sid);
+      const h = state.holdings[sid];
+      if (!h || h.qty <= 0) return;
+
+      const sellQty = ratio >= 1 ? h.qty : Math.max(1, Math.floor(h.qty * ratio));
+      const revenue = sellQty * s.price;
+      const pnl = (s.price - h.avgPrice) * sellQty;
+
+      state.cash += revenue;
+      h.realized = (h.realized || 0) + pnl;
+      state.qLog.trades.push({ type: "sell", name: s.name, qty: sellQty, amount: revenue, pnl, auto: autoForced });
+      h.qty -= sellQty;
+
+      // ESG 투자 성과 점수: 포지션을 전량 청산했을 때 누적 손익으로 1회만 판정
+      if (h.qty === 0) {
+        const done = state.scoredStocks || (state.scoredStocks = { esg: [], gw: [] });
+        if (h.realized > 0 && s.isTrueEsg && !done.esg.includes(sid)) {
+          done.esg.push(sid);
+          state.trueEsgProfitCount += 1;
+        } else if (h.realized < 0 && s.isGreenwash && !done.gw.includes(sid)) {
+          done.gw.push(sid);
+          state.greenwashLossCount += 1;
+        }
+        delete state.holdings[sid];
+      }
+
+      if (!autoForced) {
+        const pnlText = pnl >= 0 ? `+${formatWon(pnl)} 익절` : `${formatWon(pnl)} 손절`;
+        pushDialog("수석 애널리스트 서연", "analyst", `${s.name} ${sellQty}주 매도 완료! (${pnlText})`);
+        renderAll();
+      }
+    }
+
+    function openAuditModal() {
+      if (state.auditLeft <= 0) return;
+      const s = state.stocks.find(st => st.id === state.selectedStockId);
+      const modal = document.getElementById("modal-content");
+      modal.innerHTML = `
+        <div style="display:flex; align-items:center; gap:10px; margin-bottom:10px;">
+          <div style="width:36px; height:36px;">${renderAssetImg("magnifier", "검증")}</div>
+          <strong style="font-size:17px; color:var(--accent-cyan);">환경예산비율 정밀 검증</strong>
+        </div>
+        <p><strong>[${s.name}]</strong>의 외부 감사 회계장부를 열람하여 실제 환경예산 집행 비율을 확인합니다.</p>
+        <div style="background:#101216; border:2px solid #353B48; padding:12px; margin:12px 0; font-size:13px;">
+          <div>• 검증 비용: <strong style="color:var(--accent-red);">5,000,000원</strong> (현재 보유 현금: ${formatWon(state.cash)})</div>
+          <div>• 잔여 검증 횟수: <strong style="color:var(--accent-gold);">${state.auditLeft}회 / 3회</strong></div>
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px;">
+          <button class="pixel-btn" onclick="closeModal()">취소</button>
+          <button class="pixel-btn btn-gold" onclick="executeAudit(${s.id})" ${state.cash < 5000000 || s.envRevealed ? "disabled" : ""}>
+            ${s.envRevealed ? "이미 열람 완료" : "500만 원 지불 및 열람"}
+          </button>
+        </div>
+      `;
+      document.getElementById("modal-overlay").classList.add("open");
+    }
+
+    function executeAudit(stockId) {
+      const s = state.stocks.find(st => st.id === stockId);
+      if (!s || s.envRevealed || state.auditLeft <= 0 || state.cash < 5000000) return;
+      state.cash -= 5000000;
+      state.auditLeft -= 1;
+      state.qLog.intel.push({ title: `환경예산 정밀 검증 (${s.name})`, price: 5000000 });
+      s.envRevealed = true;
+      closeModal();
+      pushDialog(
+        "수석 애널리스트 서연",
+        "analyst",
+        `정밀 검증 완료! [${s.name}]의 실제 환경예산 비중은 ${s.envBudget}%입니다. ${s.envBudget < 10 ? "겉과 다른 전형적인 그린워싱 의심 기업입니다!" : "실질적인 친환경 투자가 뒷받침되고 있습니다."}`
+      );
+      renderAll();
+    }
+
+    /* =========================================================================
+       8. 일반 뉴스 & 정보 상점
+       ========================================================================= */
+    function renderNewsView() {
+      const list = document.getElementById("news-list");
+      list.innerHTML = state.newsHistory.slice().reverse().map((n, idx) => `
+        <div class="news-card" onclick="openNewsModal(${state.newsHistory.length - 1 - idx})">
+          <div style="display:flex; align-items:center; gap:12px;">
+            <div style="width:36px; height:36px; flex-shrink:0;">${renderAssetImg("news_icon", "뉴스")}</div>
+            <div>
+              <div style="font-size:11px; color:var(--accent-cyan);">${n.quarterLabel}</div>
+              <strong style="font-size:14px;">${n.title}</strong>
+              <div style="font-size:12px; color:var(--text-sub); margin-top:2px;">${n.summary}</div>
+            </div>
+          </div>
+          <span class="tag-pill">삽화 보기 ▶</span>
+        </div>
+      `).join("");
+    }
+
+    function hintsHtml(hints) {
+      if (!hints || !hints.length) return "";
+      return `
+        <div style="background:#101216; border:2px solid var(--accent-cyan); padding:10px; margin-top:10px; font-size:12px;">
+          <strong style="color:var(--accent-cyan);">[시장 풍문·칼럼 — 신뢰도는 직접 판단하세요]</strong>
+          <ul style="margin:6px 0 0 18px; padding:0; line-height:1.6;">
+            ${hints.map(h => `<li><span style="color:var(--accent-gold);">[${h.src}]</span> ${h.text}</li>`).join("")}
+          </ul>
+        </div>`;
+    }
+
+    function openNewsModal(index) {
+      const n = state.newsHistory[index];
+      if (!n) return;
+      const modal = document.getElementById("modal-content");
+      modal.innerHTML = `
+        <div style="font-size:12px; color:var(--accent-cyan);">${n.quarterLabel} · 경제 브리핑</div>
+        <h3 style="margin:6px 0; font-size:17px;">${n.title}</h3>
+        <div class="illus-frame">${renderAssetImg(n.illus, n.title)}</div>
+        <p style="font-size:13px; color:#DEE2E6;">${n.summary}</p>
+        ${hintsHtml(n.hints)}
+        ${n.notes && n.notes.length ? `
+          <div style="background:#101216; border:2px solid #2F3542; padding:10px; margin-top:10px; font-size:12px;">
+            <strong style="color:var(--accent-gold);">[시장 반영 내역]</strong>
+            <ul style="margin:6px 0 0 18px; padding:0;">
+              ${n.notes.map(t => `<li>${t}</li>`).join("")}
+            </ul>
+          </div>
+        ` : ""}
+        <div style="text-align:right; margin-top:14px;">
+          <button class="pixel-btn btn-cyan" onclick="closeModal()">닫기</button>
+        </div>
+      `;
+      document.getElementById("modal-overlay").classList.add("open");
+    }
+
+    function refreshShopCards() {
+      // 현재 분기에 노출 가능한 카드만 대상 (지난 이벤트 정보는 나오지 않음)
+      const q = state.quarter;
+      const bought = state.boughtIntel || (state.boughtIntel = []);
+      const shown = state.shownIntel || (state.shownIntel = {});
+      let eligible = INTEL_POOL.filter(c => q >= c.from && q <= c.to && !bought.includes(c.id));
+      if (eligible.length < 3) {
+        eligible = INTEL_POOL.filter(c => q >= c.from && q <= c.to);
+      }
+      // 덜 노출된 카드 우선 + 무작위
+      eligible.sort((a, b) => ((shown[a.id] || 0) - (shown[b.id] || 0)) || (Math.random() - 0.5));
+      // 등급 다양성 확보: 가능하면 C/B/A 각 1장씩
+      const picked = [];
+      ["C", "B", "A"].forEach(g => {
+        const c = eligible.find(x => x.grade === g && !picked.includes(x) && !(x.isFake && picked.some(y => y.isFake)));
+        if (c) picked.push(c);
+      });
+      // 오보 카드는 한 분기에 최대 1장만 노출
+      const hasFake = () => picked.some(x => x.isFake);
+      eligible.forEach(c => { if (picked.length < 3 && !picked.includes(c) && !(c.isFake && hasFake())) picked.push(c); });
+      picked.sort(() => Math.random() - 0.5);
+      state.shopCards = picked.slice(0, 3).map((item, idx) => {
+        shown[item.id] = (shown[item.id] || 0) + 1;
+        return { ...item, uid: `${q}_${idx}_${Math.random()}`, stage: 0 };
+      });
+    }
+
+    function renderShopView() {
+      const grid = document.getElementById("intel-grid");
+      if (!state.shopCards.length) {
+        grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:20px; font-size:13px; color:var(--text-sub);">마지막 분기에는 더 이상 거래할 기밀 정보가 없습니다.</div>`;
+        return;
+      }
+      grid.innerHTML = state.shopCards.map((card, idx) => {
+        const finalPrice = state.discountActive ? Math.round(card.basePrice * 0.7) : card.basePrice;
+        const lockClass = card.grade === "A" ? "lock-A" : card.grade === "B" ? "lock-B" : "lock-C";
+
+        if (card.stage === 2) {
+          return `
+            <div class="intel-card unlocked" onclick="openIntelModal(${idx})">
+              <div style="width:40px; height:40px;">${renderAssetImg("check_icon", "해금완료")}</div>
+              <span class="grade-badge ${getGradeClass(card.grade)}">${card.grade}등급 기밀 해금</span>
+              <strong style="font-size:13px;">${card.title}</strong>
+              <span class="tag-pill" style="color:var(--accent-green);">클릭하여 다시 열람</span>
+            </div>
+          `;
+        }
+
+        return `
+          <div class="intel-card ${card.stage === 1 ? "hinted" : ""}" onclick="handleIntelClick(${idx})">
+            <div style="width:44px; height:44px;">${renderAssetImg("lock_gold", "잠긴정보", "", lockClass)}</div>
+            <span class="grade-badge ${getGradeClass(card.grade)}">${card.grade}등급 기밀 파일</span>
+            <div style="font-size:13px; font-weight:bold; color:${card.stage === 1 ? "var(--accent-cyan)" : "var(--text-main)"};">
+              ${card.stage === 1 ? `분야 귀띔: [${card.sectorHint}]` : "1클릭: 분야 귀띔 확인"}
+            </div>
+            <div style="font-size:12px; color:var(--accent-gold);">
+              ${card.stage === 1 ? `2클릭 해금: ${formatWon(finalPrice)}` : `정가 ${formatWon(finalPrice)}`}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function handleIntelClick(idx) {
+      const card = state.shopCards[idx];
+      if (!card) return;
+
+      if (card.stage === 0) {
+        card.stage = 1;
+        document.getElementById("broker-speech").textContent =
+          `"쉿... 이 파일은 [${card.sectorHint}] 쪽에서 흘러나온 고급 정보야. 한 번 더 누르면 봉인을 풀어주지."`;
+        renderShopView();
+        return;
+      }
+
+      if (card.stage === 1) {
+        const price = state.discountActive ? Math.round(card.basePrice * 0.7) : card.basePrice;
+        if (state.cash < price) {
+          document.getElementById("broker-speech").textContent =
+            `"돈이 모자라잖아! ${formatWon(price)}을 챙겨오라고."`;
+          return;
+        }
+        state.cash -= price;
+        state.qLog.intel.push({ title: `${card.grade}등급 기밀 정보 열람: ${card.title}`, price });
+        card.stage = 2;
+        (state.boughtIntel || (state.boughtIntel = [])).push(card.id);
+
+        if (state.discountActive) {
+          state.discountActive = false;
+        }
+
+        if (card.isFake) {
+          state.discountActive = true;
+          document.getElementById("broker-speech").textContent =
+            `"어이쿠, 내 정보원이 헛다리를 짚었군! 미안하니 다음 기밀 구매 시 30% 할인해 주겠어."`;
+        } else {
+          document.getElementById("broker-speech").textContent =
+            `"거래 성사! 이 정보를 어떻게 쓰느냐는 자네 몫이야."`;
+        }
+
+        renderAll();
+        openIntelModal(idx);
+      }
+    }
+
+    function openIntelModal(idx) {
+      const card = state.shopCards[idx];
+      if (!card || card.stage !== 2) return;
+      const modal = document.getElementById("modal-content");
+      modal.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span class="grade-badge ${getGradeClass(card.grade)}">${card.grade}등급 브로커 기밀</span>
+          <span class="tag-pill">${card.sectorHint}</span>
+        </div>
+        <h3 style="margin:8px 0; font-size:16px; color:${card.isFake ? "var(--accent-red)" : "var(--accent-gold)"};">${card.title}</h3>
+        <div class="illus-frame">${renderAssetImg(card.illus, card.title)}</div>
+        <p style="font-size:13px; line-height:1.6;">${card.detail}</p>
+        <div style="text-align:right; margin-top:14px;">
+          <button class="pixel-btn btn-gold" onclick="closeModal()">확인</button>
+        </div>
+      `;
+      document.getElementById("modal-overlay").classList.add("open");
+    }
+
+    /* =========================================================================
+       9. 분기 진행 & 주가 변동 엔진 & 4분기 강제 매도
+       ========================================================================= */
+    function nextQuarter() {
+      if (state.gameOver) return;
+
+      if (state.quarter >= state.maxQuarters) {
+        finishGame();
+        return;
+      }
+
+      const prevLog = state.qLog;
+      const fromQuarter = state.quarter;
+
+      // 1) 보유 기한 1분기 증가 및 4분기 초과 시 자동 시장가 매도
+      const autoSoldLogs = [];
+      for (const [idStr, h] of Object.entries(state.holdings)) {
+        const sid = Number(idStr);
+        h.heldQuarters += 1;
+        if (h.heldQuarters > 4) {
+          const st = state.stocks.find(s => s.id === sid);
+          autoSoldLogs.push(`${st.name} ${h.qty}주 (보유 4분기 만료 자동 시장가 매도)`);
+          sellStock(1.0, true, sid);
+        }
+      }
+
+      // 2) 미투자 현금 인플레이션 차감
+      const cashBase = state.cash;
+      const inflationLoss = Math.round(cashBase * INFLATION_RATE);
+      state.cash -= inflationLoss;
+
+      // 3) 시장 변동 전 보유 종목 스냅샷
+      const before = Object.entries(state.holdings).map(([idStr, h]) => {
+        const st = state.stocks.find(s => s.id === Number(idStr));
+        return { id: st.id, name: st.name, qty: h.qty, oldPrice: st.price };
+      });
+
+      // 4) 다음 분기 진입
+      state.quarter += 1;
+      refreshShopCards();
+      triggerQuarterEvent(state.quarter, false, autoSoldLogs);
+      renderAll();
+
+      // 5) 게임을 일시 정지하고 분기 실적 리포트 표시
+      const holdingsMove = before.map(b => {
+        const st = state.stocks.find(s => s.id === b.id);
+        return { ...b, newPrice: st.price, diff: (st.price - b.oldPrice) * b.qty };
+      });
+      const intelTotal = prevLog.intel.reduce((sum, i) => sum + i.price, 0);
+      showSettlement({
+        from: fromQuarter,
+        to: state.quarter,
+        startAssets: prevLog.startAssets,
+        endAssets: getTotalAssets(),
+        trades: prevLog.trades,
+        intel: prevLog.intel,
+        intelTotal,
+        holdingsMove,
+        moveTotal: holdingsMove.reduce((sum, m) => sum + m.diff, 0),
+        cashBase,
+        inflationLoss,
+        event: state.newsHistory[state.newsHistory.length - 1]
+      });
+    }
+
+    function triggerQuarterEvent(q, isInit = false, autoSoldLogs = []) {
+      const ev = QUARTER_EVENTS[q];
+      const yr = Math.ceil(q / 4);
+      const qInYr = ((q - 1) % 4) + 1;
+      const quarterLabel = `${yr}년 ${qInYr}분기 (${q}Q)`;
+      const marketNotes = [];
+
+      if (!isInit) {
+        state.stocks.forEach(s => {
+          s.prevPrice = s.price;
+          const specific = ev && ev.effects ? ev.effects[s.id] : null;
+          let changePct = 0;
+
+          if (specific) {
+            changePct = specific.pct;
+            if (specific.newGrade) s.grade = specific.newGrade;
+            if (typeof specific.newEnv === "number") s.envBudget = specific.newEnv;
+            if (typeof specific.newBubble === "number") s.bubble = specific.newBubble;
+            if (specific.becomesTrueEsg) {
+              s.isTrueEsg = true;
+              s.isGreenwash = false;
+            }
+            marketNotes.push(`${s.name}: ${specific.note}`);
+          } else {
+            // 무소식 일반주 보합 (-8% ~ +9%)
+            changePct = (Math.random() * 0.17) - 0.08;
+          }
+
+          s.price = Math.max(1000, Math.round((s.price * (1 + changePct)) / 100) * 100);
+          s.history.push(s.price);
+        });
+      }
+
+      if (ev) {
+        state.newsHistory.push({
+          quarterLabel,
+          title: ev.title,
+          illus: ev.illus,
+          summary: ev.summary,
+          notes: marketNotes,
+          hints: ev.hints || []
+        });
+        document.getElementById("news-badge").style.display = "inline-block";
+
+        // 분기 시작 시 중앙에 띄울 수석 애널리스트 브리핑 데이터
+        state.pendingBriefing = {
+          quarterLabel,
+          title: ev.title,
+          summary: ev.summary,
+          notes: marketNotes,
+          dialogs: ev.dialogs || [],
+          hints: ev.hints || [],
+          autoSold: autoSoldLogs
+        };
+      }
+
+      // 이번 분기 정산용 기록 초기화
+      state.qLog = { startAssets: getTotalAssets(), trades: [], intel: [] };
+    }
+
+    /* =========================================================================
+       10. 중앙 모달(튜토리얼/브리핑/정산) & 토스트 시스템
+       ========================================================================= */
+    function pushDialog(speaker, portraitKey, text) {
+      showToast(text);
+    }
+
+    let toastTimer = null;
+    function showToast(text) {
+      const el = document.getElementById("toast");
+      el.textContent = text;
+      el.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 3200);
+    }
+
+    const TARGET_ASSET = 50000000;   // 목표 자산 (타이틀 / 정산 표시용)
+    const INFLATION_RATE = 0.01;     // 분기당 미투자 현금 인플레이션 1%
+    const SURVEY_URL = "https://docs.google.com/forms/d/e/1FAIpQLSdHFggsMEjt2VCwvN1n3q6_yi21ZdSILoATR6yuOix2bPVnvg/viewform?usp=publish-editor";
+
+    function openSurvey() {
+      window.open(SURVEY_URL, "_blank", "noopener");
+    }
+
+    function openFlowModal(html) {
+      document.getElementById("flow-content").innerHTML = html;
+      document.getElementById("flow-overlay").classList.add("open");
+    }
+
+    function closeFlowModal() {
+      document.getElementById("flow-overlay").classList.remove("open");
+    }
+
+    /* ---- 타이틀 화면 ---- */
+    function esc(t) {
+      return String(t == null ? "" : t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    function cloudOn() { return !!(window.Cloud && window.Cloud.enabled); }
+    function loggedIn() { return cloudOn() && !!window.Cloud.user; }
+    function userKey() { return loggedIn() ? window.Cloud.user.uid : "guest"; }
+    function gameActive() { return state.started && !state.gameOver; }
+
+    function showTitleScreen(msg = "") {
+      closeFlowModal();
+      document.getElementById("title-avatar").innerHTML = renderAssetImg("analyst", "수석 애널리스트 서연");
+      renderTitleActions(msg);
+      document.getElementById("title-screen").classList.remove("closed");
+    }
+
+    function renderTitleActions(msg = "") {
+      const box = document.getElementById("title-actions");
+      let html = "";
+      if (cloudOn() && !loggedIn()) {
+        html += `
+          <div class="auth-box">
+            <div class="auth-title">🔐 계정으로 시작하기</div>
+            <input id="auth-nick" type="text" maxlength="8" placeholder="닉네임 (2~8자)" autocomplete="username" />
+            <input id="auth-pw" type="password" placeholder="비밀번호 (6자 이상)" autocomplete="current-password" onkeydown="if(event.key==='Enter') doAuth('login')" />
+            <div class="auth-row">
+              <button class="pixel-btn btn-cyan" id="btn-login" onclick="doAuth('login')">로그인</button>
+              <button class="pixel-btn btn-gold" id="btn-signup" onclick="doAuth('signup')">회원가입</button>
+            </div>
+            <div class="auth-msg" id="auth-msg">${esc(msg)}</div>
+            <div class="auth-note">닉네임은 한글·영문·숫자·_ 만 사용할 수 있고 랭킹에 표시됩니다. 비밀번호 찾기는 지원되지 않으니 꼭 기억해 주세요.</div>
+          </div>`;
+      } else {
+        if (loggedIn()) html += `<div class="auth-who">👤 <strong>${esc(window.Cloud.nickname)}</strong> 님</div>`;
+        else if (!cloudOn()) html += `<div class="auth-note" style="text-align:center;">⚠ 서버에 연결되지 않아 게스트 모드로 진행합니다.<br>(이 기기에만 저장되며 랭킹 등록은 불가)</div>`;
+        html += `<button class="pixel-btn btn-cyan title-start" onclick="startFromTitle()">${gameActive() ? "▶ 이어하기 (" + state.quarter + "/" + state.maxQuarters + "분기)" : "▶ 시뮬레이션 시작"}</button>`;
+        if (gameActive()) html += `<button class="pixel-btn" onclick="confirmNewGame()">🆕 새로 시작</button>`;
+        if (msg) html += `<div class="auth-msg">${esc(msg)}</div>`;
+      }
+      html += `<div class="auth-row">
+        <button class="pixel-btn btn-gold" onclick="openRankModal()">🏆 랭킹</button>
+        <button class="pixel-btn btn-blue" onclick="openSurvey()">📝 설문조사</button>
+        ${loggedIn() ? '<button class="pixel-btn" onclick="doLogout()">로그아웃</button>' : ""}
+      </div>`;
+      box.innerHTML = html;
+    }
+
+    function authErrorText(e) {
+      const c = (e && e.code) || "";
+      if (c.includes("email-already-in-use")) return "이미 사용 중인 닉네임입니다.";
+      if (c.includes("weak-password")) return "비밀번호는 6자 이상이어야 합니다.";
+      if (c.includes("invalid-credential") || c.includes("user-not-found") || c.includes("wrong-password") || c.includes("invalid-login")) return "닉네임 또는 비밀번호가 올바르지 않습니다.";
+      if (c.includes("network")) return "네트워크 오류입니다. 연결을 확인해 주세요.";
+      if (c.includes("too-many-requests")) return "시도가 너무 많습니다. 잠시 후 다시 시도해 주세요.";
+      if (c.includes("operation-not-allowed")) return "Firebase 콘솔에서 이메일/비밀번호 로그인을 사용 설정해 주세요.";
+      if (c.includes("unauthorized-domain")) return "Firebase 승인된 도메인에 이 사이트 주소를 추가해 주세요.";
+      if (c.includes("permission-denied")) return "서버 권한 오류입니다. Firestore 규칙을 확인해 주세요.";
+      return "오류가 발생했습니다. (" + (c || "unknown") + ")";
+    }
+
+    async function doAuth(mode) {
+      const nick = (document.getElementById("auth-nick").value || "").trim();
+      const pw = document.getElementById("auth-pw").value || "";
+      const msg = document.getElementById("auth-msg");
+      if (!/^[가-힣A-Za-z0-9_]{2,8}$/.test(nick)) { msg.textContent = "닉네임은 2~8자의 한글·영문·숫자·_ 만 가능합니다."; return; }
+      if (pw.length < 6) { msg.textContent = "비밀번호는 6자 이상이어야 합니다."; return; }
+      ["btn-login", "btn-signup"].forEach(id => { const b = document.getElementById(id); if (b) b.disabled = true; });
+      msg.style.color = "var(--accent-cyan)";
+      msg.textContent = "처리 중...";
+      try {
+        if (mode === "signup") await window.Cloud.signUp(nick, pw);
+        else await window.Cloud.signIn(nick, pw);
+        const saved = await loadBestSave();
+        if (saved) applySave(saved); else initGame();
+        showTitleScreen();
+      } catch (e) {
+        console.warn(e);
+        showTitleScreen(authErrorText(e));
+      }
+    }
+
+    async function doLogout() {
+      try { flushSave(); await window.Cloud.signOut(); } catch (e) { console.warn(e); }
+      initGame();
+      showTitleScreen();
+    }
+
+    function startFromTitle() {
+      document.getElementById("title-screen").classList.add("closed");
+      if (gameActive()) { resumeFlow(); return; }
+      beginNewRun();
+    }
+
+    function tutorialSeen() {
+      if (loggedIn() && window.Cloud.tutorialSeen) return true;
+      try { return localStorage.getItem("esg_tut_" + userKey()) === "1"; } catch (e) { return false; }
+    }
+
+    function markTutorialSeen() {
+      try { localStorage.setItem("esg_tut_" + userKey(), "1"); } catch (e) {}
+      if (loggedIn()) window.Cloud.setTutorialSeen();
+    }
+
+    function beginNewRun() {
+      initGame();
+      state.started = true;
+      document.getElementById("title-screen").classList.add("closed");
+      renderAll();
+      saveProgress(true);
+      if (!tutorialSeen()) { state.tutorialReplay = false; openTutorial(0); }
+      else showQuarterBriefing();
+    }
+
+    function confirmNewGame() {
+      openFlowModal(`
+        <div style="text-align:center;">
+          <h3 style="margin:0 0 8px; color:var(--accent-gold);">🆕 새로 시작할까요?</h3>
+          <p style="font-size:13px; color:#CED4DA;">진행 중인 게임이 사라지고 1분기부터 다시 시작합니다.</p>
+        </div>
+        <div class="flow-footer" style="justify-content:center;">
+          <button class="pixel-btn" onclick="closeFlowModal()">취소</button>
+          <button class="pixel-btn btn-gold" onclick="closeFlowModal(); beginNewRun();">새로 시작</button>
+        </div>`);
+    }
+
+    function resumeFlow() {
+      closeFlowModal();
+      if (state.pendingSettlement) renderSettlement(state.pendingSettlement);
+      else if (state.pendingBriefing) showQuarterBriefing();
+    }
+
+    /* ---- 진행 저장 / 불러오기 (localStorage + 서버) ---- */
+    let saveTimer = null;
+    let pendingSaveStr = null;
+    function saveKey() { return "esg_save_" + userKey(); }
+
+    function saveProgress(immediate = false) {
+      if (!gameActive()) return;
+      const snap = JSON.parse(JSON.stringify(state));
+      delete snap.dialogQueue;
+      snap.v = 2;
+      snap.savedAt = Date.now();
+      const str = JSON.stringify(snap);
+      try { localStorage.setItem(saveKey(), str); } catch (e) {}
+      if (!loggedIn()) return;
+      pendingSaveStr = str;
+      clearTimeout(saveTimer);
+      if (immediate) flushSave();
+      else saveTimer = setTimeout(flushSave, 2500);
+    }
+
+    function flushSave() {
+      clearTimeout(saveTimer);
+      saveTimer = null;
+      if (!pendingSaveStr || !loggedIn()) return;
+      const str = pendingSaveStr;
+      pendingSaveStr = null;
+      window.Cloud.saveProgress(str).catch(e => console.warn("서버 저장 실패:", e));
+    }
+
+    async function loadBestSave() {
+      let local = null, server = null;
+      try { local = JSON.parse(localStorage.getItem(saveKey()) || "null"); } catch (e) {}
+      if (loggedIn()) {
+        try {
+          const r = await window.Cloud.loadProgress();
+          if (r && r.data) server = JSON.parse(r.data);
+        } catch (e) { console.warn("서버 불러오기 실패:", e); }
+      }
+      const ok = x => x && x.v === 2 && x.maxQuarters === 12 && x.started && !x.gameOver;
+      const cands = [local, server].filter(ok).sort((a, b) => b.savedAt - a.savedAt);
+      return cands[0] || null;
+    }
+
+    function applySave(snap) {
+      initGame();
+      Object.assign(state, snap);
+      state.dialogQueue = [];
+      renderAll();
+    }
+
+    function clearSave() {
+      try { localStorage.removeItem(saveKey()); } catch (e) {}
+      pendingSaveStr = null;
+      clearTimeout(saveTimer);
+      if (loggedIn()) window.Cloud.clearProgress().catch(e => console.warn(e));
+    }
+
+    window.addEventListener("pagehide", flushSave);
+    document.addEventListener("visibilitychange", () => { if (document.hidden) flushSave(); });
+
+    /* ---- 4단계 튜토리얼 ---- */
+    const TUTORIAL_STEPS = [
+      {
+        title: "ESG 투자 시뮬레이션에 오신 것을 환영합니다",
+        lines: [
+          "반갑습니다! 수석 ESG 애널리스트 서연입니다.",
+          "지금부터 <strong>12분기(3년)</strong> 동안 시작 자본 <strong>1,000만 원</strong>으로 9개 상장 기업에 투자합니다.",
+          "목표 자산은 <strong>5,000만 원</strong>입니다. 진성 ESG 기업을 찾아 최고 수익을 달성해 보세요!"
+        ]
+      },
+      {
+        title: "매매 규칙",
+        lines: [
+          "좌측 목록에서 기업을 고른 뒤 <strong>비율 버튼</strong>으로 간편하게 매수·매도할 수 있습니다.",
+          "모든 종목은 매수 후 <strong>최대 4분기</strong>까지만 보유할 수 있으며, 초과 시 <strong>시장가로 자동 매도</strong>됩니다.",
+          "주가는 매 분기 시장 뉴스에 따라 크게 움직이니 일반 뉴스 탭을 꼭 확인하세요."
+        ]
+      },
+      {
+        title: "그린워싱을 가려내세요",
+        lines: [
+          "ESG 등급이 A+라도 실제 <strong>환경예산 비중</strong>이 낮은 '그린워싱' 기업이 숨어 있습니다.",
+          "<strong>환경예산 검증</strong>(1회 500만 원, 총 3회)으로 실제 환경예산 비중을 확인할 수 있습니다.",
+          "<strong>정보 상점</strong>의 기밀 정보는 약 20% 확률로 오보이며, 오보에 당첨되면 다음 구매가 30% 할인됩니다."
+        ]
+      },
+      {
+        title: "분기 결산과 점수",
+        lines: [
+          "[다음 분기 진행]을 누르면 게임이 잠시 멈추고 <strong>이번 분기 실적 리포트</strong>가 열립니다.",
+          "투자하지 않은 현금은 분기마다 <strong>1% 인플레이션</strong>으로 가치가 줄어드니 주의하세요.",
+          "진행 상황은 자동 저장되어 새로고침해도 이어서 플레이할 수 있고, 최고 점수는 계정별로 랭킹에 기록됩니다.",
+          "최종 점수는 총자산 점수에 <strong>진성 ESG 종목 전량 익절(+800점)</strong>, <strong>그린워싱 종목 전량 손절(-500점)</strong>이 반영됩니다. 부분 매도는 횟수에 포함되지 않고, 한 종목을 모두 팔았을 때의 총손익으로 판정하며 종목당 최초 1회만 인정됩니다."
+        ]
+      }
+    ];
+
+    function openTutorialReplay() {
+      document.getElementById("title-screen").classList.add("closed");
+      state.tutorialReplay = true;
+      openTutorial(0);
+    }
+
+    function openTutorial(step) {
+      state.tutorialStep = step;
+      const t = TUTORIAL_STEPS[step];
+      const total = TUTORIAL_STEPS.length;
+      const isLast = step === total - 1;
+      const dots = TUTORIAL_STEPS.map((_, i) => `<div class="step-dot ${i === step ? "active" : ""}"></div>`).join("");
+      openFlowModal(`
+        <div class="flow-head">
+          <div class="portrait-box">${renderAssetImg("analyst", "수석 애널리스트 서연")}</div>
+          <div>
+            <div style="font-size:12px; color:var(--accent-cyan);">수석 ESG 애널리스트 서연 · 튜토리얼 ${step + 1}/${total}</div>
+            <strong style="font-size:16px;">${t.title}</strong>
+          </div>
+        </div>
+        <div class="flow-speech">
+          ${t.lines.map(l => `<p>${l}</p>`).join("")}
+        </div>
+        <div class="flow-footer">
+          <button class="pixel-btn" onclick="tutorialMove(-1)" ${step === 0 ? "disabled" : ""}>◀ 이전 단계</button>
+          <div class="step-dots">${dots}</div>
+          <button class="pixel-btn btn-cyan" onclick="tutorialMove(1)">${isLast ? (state.tutorialReplay ? "닫기" : "투자 시작 ▶") : "다음 단계 ▶"}</button>
+        </div>
+      `);
+    }
+
+    function tutorialMove(dir) {
+      const next = state.tutorialStep + dir;
+      if (next < 0) return;
+      if (next >= TUTORIAL_STEPS.length) {
+        closeFlowModal();
+        if (state.tutorialReplay) { state.tutorialReplay = false; return; }
+        markTutorialSeen();
+        showQuarterBriefing();
+        return;
+      }
+      openTutorial(next);
+    }
+
+    function confirmBriefing() {
+      state.pendingBriefing = null;
+      closeFlowModal();
+      saveProgress(true);
+    }
+
+    /* ---- 분기 시작 브리핑 모달 ---- */
+    function showQuarterBriefing() {
+      const b = state.pendingBriefing;
+      if (!b) return;
+      openFlowModal(`
+        <div class="flow-head">
+          <div class="portrait-box">${renderAssetImg("analyst", "수석 애널리스트 서연")}</div>
+          <div>
+            <div style="font-size:12px; color:var(--accent-cyan);">${b.quarterLabel} · 분기 브리핑</div>
+            <strong style="font-size:16px;">수석 ESG 애널리스트 서연</strong>
+          </div>
+        </div>
+        <div class="flow-section">
+          <h4>📰 이번 분기 핵심 뉴스</h4>
+          <strong>${b.title}</strong>
+          <div style="margin-top:4px; color:#CED4DA;">${b.summary}</div>
+          ${b.notes.length ? `<ul>${b.notes.map(n => `<li>${n}</li>`).join("")}</ul>` : ""}
+        </div>
+        ${hintsHtml(b.hints)}
+        ${b.autoSold.length ? `
+          <div class="flow-section">
+            <h4>⏰ 보유 기한 만료 알림</h4>
+            <ul>${b.autoSold.map(a => `<li>${a}</li>`).join("")}</ul>
+          </div>` : ""}
+        ${b.dialogs.length ? `
+          <div class="flow-speech">
+            ${b.dialogs.map(d => `<p>${d}</p>`).join("")}
+          </div>` : ""}
+        <div style="text-align:right; margin-top:16px;">
+          <button class="pixel-btn btn-cyan" onclick="confirmBriefing()">브리핑 확인</button>
+        </div>
+      `);
+    }
+
+    /* ---- 이번 분기 실적 리포트 (정산) 모달 ---- */
+    function quarterText(q) {
+      const yr = Math.ceil(q / 4);
+      const qi = ((q - 1) % 4) + 1;
+      return `${yr}년 ${qi}분기`;
+    }
+
+    function signWon(n) {
+      return (n > 0 ? "+" : "") + formatWon(n);
+    }
+
+    function colorCls(n) {
+      return n > 0 ? "price-up" : n < 0 ? "price-down" : "price-flat";
+    }
+
+    function showSettlement(r) {
+      state.pendingSettlement = r;
+      saveProgress(true);
+      if (loggedIn()) {
+        window.Cloud.logRun(state.runId, {
+          startedAt: state.runId,
+          quarters: {
+            [r.from]: {
+              startAssets: Math.round(r.startAssets), endAssets: Math.round(r.endAssets),
+              cashBase: Math.round(r.cashBase), inflationLoss: r.inflationLoss,
+              trades: r.trades.map(t => ({ type: t.type, name: t.name, qty: t.qty, amount: Math.round(t.amount), pnl: Math.round(t.pnl || 0), auto: !!t.auto })),
+              intel: r.intel.map(i => ({ title: i.title, price: i.price }))
+            }
+          }
+        }).catch(e => console.warn("행동 기록 저장 실패:", e));
+      }
+      renderSettlement(r);
+    }
+
+    function closeSettlement() {
+      state.pendingSettlement = null;
+      closeFlowModal();
+      saveProgress(true);
+      showQuarterBriefing();
+    }
+
+    function renderSettlement(r) {
+      const delta = r.endAssets - r.startAssets;
+      const deltaPct = r.startAssets > 0 ? ((delta / r.startAssets) * 100).toFixed(1) : "0.0";
+      const progress = Math.min(100, Math.round((r.endAssets / TARGET_ASSET) * 100));
+      const filled = Math.min(10, Math.round(progress / 10));
+      const gauge = Array.from({ length: 10 }, (_, i) => `<div class="gauge-block ${i < filled ? "filled-gold" : ""}"></div>`).join("");
+
+      const tradeRows = r.trades.map(t => {
+        const kind = t.type === "buy"
+          ? `<span class="price-up">매수</span>`
+          : `<span class="price-down">${t.auto ? "자동매도" : "매도"}</span>`;
+        const pnl = t.type === "sell" ? `<span class="${colorCls(t.pnl)}">${signWon(t.pnl)}</span>` : "-";
+        return `<tr><td>${kind}</td><td>${t.name}</td><td>${t.qty}주</td><td>${formatWon(t.amount)}</td><td>${pnl}</td></tr>`;
+      }).join("");
+      const tradesHtml = r.trades.length
+        ? `<table class="rank-table"><thead><tr><th>구분</th><th>종목</th><th>수량</th><th>금액</th><th>실현손익</th></tr></thead><tbody>${tradeRows}</tbody></table>`
+        : `<div style="color:var(--text-sub); font-size:12px;">이번 분기 매수·매도 내역이 없습니다.</div>`;
+
+      const moveRows = r.holdingsMove.map(m => {
+        const pct = m.oldPrice > 0 ? (((m.newPrice - m.oldPrice) / m.oldPrice) * 100).toFixed(1) : "0.0";
+        return `<tr><td>${m.name}</td><td>${m.qty}주</td><td>${formatWon(m.oldPrice)} → ${formatWon(m.newPrice)}</td><td><span class="${colorCls(m.diff)}">${signWon(m.diff)} (${pct}%)</span></td></tr>`;
+      }).join("");
+      const moveHtml = r.holdingsMove.length
+        ? `<table class="rank-table"><thead><tr><th>종목</th><th>수량</th><th>주가 변동</th><th>평가손익</th></tr></thead><tbody>${moveRows}</tbody></table>`
+        : `<div style="color:var(--text-sub); font-size:12px;">보유 중인 종목이 없습니다.</div>`;
+
+      const intelHtml = r.intel.length
+        ? `<ul>${r.intel.map(i => `<li>${i.title} <strong class="price-down">-${formatWon(i.price)}</strong></li>`).join("")}</ul>`
+        : `<div style="color:var(--text-sub); font-size:12px;">구매한 유료 정보가 없습니다.</div>`;
+
+      const notes = r.event && r.event.notes && r.event.notes.length
+        ? `<ul>${r.event.notes.map(n => `<li>${n}</li>`).join("")}</ul>` : "";
+
+      openFlowModal(`
+        <div style="text-align:center; margin-bottom:8px;">
+          <div style="font-size:12px; color:var(--accent-cyan);">${quarterText(r.from)} → ${quarterText(r.to)}</div>
+          <h3 style="margin:4px 0; font-size:18px; color:var(--accent-gold);">📑 이번 분기 실적 리포트</h3>
+        </div>
+
+        <div class="flow-section">
+          <h4>📰 분기 핵심 시장 이벤트</h4>
+          <strong>${r.event ? r.event.title : "-"}</strong>
+          <div style="margin-top:4px; color:#CED4DA;">${r.event ? r.event.summary : ""}</div>
+          ${notes}
+        </div>
+
+        <div class="flow-section">
+          <h4>🛒 매수·매도 내역</h4>
+          ${tradesHtml}
+        </div>
+
+        <div class="flow-section">
+          <h4>📊 보유 종목 평가손익 (시장 변동 반영)</h4>
+          ${moveHtml}
+        </div>
+
+        <div class="flow-section">
+          <h4>🕵️ 유료 정보·검증 비용</h4>
+          ${intelHtml}
+        </div>
+
+        <div class="flow-section">
+          <h4>💸 미투자 현금 인플레이션 (분기 ${(INFLATION_RATE * 100).toFixed(0)}%)</h4>
+          <div class="sum-row"><span>미투자 현금 ${formatWon(r.cashBase)} 기준</span><strong class="price-down">-${formatWon(r.inflationLoss)}</strong></div>
+        </div>
+
+        <div class="flow-section">
+          <h4>💼 결산 전후 자산 변화</h4>
+          <div class="sum-row"><span>분기 시작 자산</span><strong>${formatWon(r.startAssets)}</strong></div>
+          <div class="sum-row"><span>보유 종목 시세 변동</span><strong class="${colorCls(r.moveTotal)}">${signWon(r.moveTotal)}</strong></div>
+          <div class="sum-row"><span>유료 정보·검증 비용</span><strong class="${r.intelTotal > 0 ? "price-down" : "price-flat"}">${r.intelTotal > 0 ? "-" : ""}${formatWon(r.intelTotal)}</strong></div>
+          <div class="sum-row"><span>현금 인플레이션</span><strong class="${r.inflationLoss > 0 ? "price-down" : "price-flat"}">${r.inflationLoss > 0 ? "-" : ""}${formatWon(r.inflationLoss)}</strong></div>
+          <div class="sum-row total"><span>분기 종료 자산</span><strong>${formatWon(r.endAssets)}</strong></div>
+          <div class="sum-row"><span>증감</span><strong class="${colorCls(delta)}">${signWon(delta)} (${deltaPct}%)</strong></div>
+          <div style="margin-top:8px; font-size:12px; color:var(--text-sub);">목표 자산 ${formatWon(TARGET_ASSET)} 달성률 ${progress}%</div>
+          <div class="pixel-gauge" style="margin-top:4px;">${gauge}</div>
+        </div>
+
+        <div style="text-align:right; margin-top:16px;">
+          <button class="pixel-btn btn-cyan" onclick="closeSettlement()">▶ 다음 분기 시작하기</button>
+        </div>
+      `);
+    }
+
+    /* =========================================================================
+       11. 게임 종료, 점수 산출 및 리더보드
+       ========================================================================= */
+    async function finishGame() {
+      state.gameOver = true;
+      // 남은 주식 전량 최종 평가 반영
+      const finalAssets = getTotalAssets();
+
+      // 점수 공식: (총자산 100만 원당 10점) + (진성 ESG 종목 전량 익절, 종목당 1회 800점) - (그린워싱 종목 전량 손실 청산, 종목당 1회 500점)
+      const assetScore = Math.floor(finalAssets / 1000000) * 10;
+      const esgBonus = state.trueEsgProfitCount * 800;
+      const gwPenalty = state.greenwashLossCount * 500;
+      const totalScore = Math.max(0, assetScore + esgBonus - gwPenalty);
+
+      let rankGrade = "C (입문 투자자)";
+      if (totalScore >= 3000) rankGrade = "S+ (전설의 임팩트 펀드매니저)";
+      else if (totalScore >= 2200) rankGrade = "A (진성 ESG 마스터)";
+      else if (totalScore >= 1200) rankGrade = "B (균형 잡힌 가치투자자)";
+
+      // 진행 저장 삭제 + 서버 랭킹 반영 (계정별 최고 점수만 갱신)
+      state.started = false;
+      clearSave();
+      let submitMsg = "";
+      let topList = null;
+      if (loggedIn()) {
+        try {
+          const res = await window.Cloud.submitScore({ score: totalScore, assets: Math.round(finalAssets), grade: rankGrade });
+          submitMsg = res.updated ? "🎉 새 최고 점수로 랭킹이 갱신되었습니다!" : `기존 최고 점수(${Number(res.best).toLocaleString()}점)가 더 높아 랭킹은 유지됩니다.`;
+          window.Cloud.logRun(state.runId, { final: { score: totalScore, assets: Math.round(finalAssets), grade: rankGrade, esg: state.trueEsgProfitCount, gw: state.greenwashLossCount }, finishedAt: Date.now() }).catch(() => {});
+        } catch (e) {
+          console.warn(e);
+          submitMsg = "⚠ 랭킹 등록에 실패했습니다. 네트워크를 확인해 주세요.";
+        }
+      } else {
+        submitMsg = "게스트 모드에서는 랭킹에 등록되지 않습니다.";
+      }
+      try { topList = cloudOn() ? await window.Cloud.getTop(100) : null; } catch (e) { topList = null; }
+
+      const modal = document.getElementById("modal-content");
+      modal.innerHTML = `
+        <div style="text-align:center;">
+          <div style="width:64px; height:64px; margin:0 auto;">${renderAssetImg("trophy_set", "트로피")}</div>
+          <h2 style="margin:8px 0; color:var(--accent-gold);">12분기 ESG 투자 시뮬레이션 결산</h2>
+          <div style="font-size:15px; color:var(--accent-cyan); font-weight:bold;">최종 등급: ${rankGrade}</div>
+        </div>
+
+        <div style="background:#101216; border:2px solid #353B48; padding:12px; margin:12px 0; font-size:13px;">
+          <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+            <span>최종 총 평가자산 (${formatWon(finalAssets)}):</span>
+            <strong>+${assetScore}점</strong>
+          </div>
+          <div style="display:flex; justify-content:space-between; margin-bottom:4px; color:var(--accent-green);">
+            <span>진성 ESG 종목 전량 익절 (${state.trueEsgProfitCount}종목 × 800점):</span>
+            <strong>+${esgBonus}점</strong>
+          </div>
+          <div style="display:flex; justify-content:space-between; margin-bottom:8px; color:var(--accent-red);">
+            <span>그린워싱 종목 전량 손절 (${state.greenwashLossCount}종목 × 500점):</span>
+            <strong>-${gwPenalty}점</strong>
+          </div>
+          <div style="border-top:2px solid #2E3440; padding-top:8px; display:flex; justify-content:space-between; font-size:16px; color:var(--accent-gold);">
+            <strong>최종 합계 점수</strong>
+            <strong>${totalScore.toLocaleString()}점</strong>
+          </div>
+        </div>
+
+        <div style="text-align:center; font-size:13px; color:var(--accent-cyan); margin-bottom:10px;">${submitMsg}</div>
+        <div id="leaderboard-area">
+          ${renderLeaderboardTable(topList)}
+        </div>
+
+        <div style="text-align:right; margin-top:14px;">
+          <button class="pixel-btn btn-blue" onclick="openSurvey()">📝 설문조사</button>
+          <button class="pixel-btn btn-gold" onclick="closeModal(); beginNewRun();">🔄 새 게임 다시 시작</button>
+        </div>
+      `;
+      document.getElementById("modal-overlay").classList.add("open");
+    }
+
+    function renderLeaderboardTable(list) {
+      if (list === null) {
+        return `<div style="text-align:center; font-size:12px; color:var(--text-sub); padding:10px;">서버에 연결되지 않아 랭킹을 불러올 수 없습니다.</div>`;
+      }
+      if (list.length === 0) {
+        return `<div style="text-align:center; font-size:12px; color:var(--text-sub); padding:10px;">아직 등록된 랭킹 기록이 없습니다. 첫 번째 기록을 남겨보세요!</div>`;
+      }
+      const myUid = loggedIn() ? window.Cloud.user.uid : null;
+      return `
+        <div class="rank-scroll">
+          <table class="rank-table">
+            <thead>
+              <tr><th>순위</th><th>투자자</th><th>최종 자산</th><th>ESG 점수</th></tr>
+            </thead>
+            <tbody>
+              ${list.map((r, i) => `
+                <tr class="${r.uid === myUid ? "rank-me" : ""}">
+                  <td>${i + 1}위</td>
+                  <td>${esc(r.nickname)}${r.uid === myUid ? " (나)" : ""}</td>
+                  <td>${formatWon(r.assets)}</td>
+                  <td style="color:var(--accent-gold); font-weight:bold;">${Number(r.score).toLocaleString()}점</td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    async function openRankModal() {
+      const modal = document.getElementById("modal-content");
+      modal.innerHTML = `
+        <h3 style="margin:0 0 4px; color:var(--accent-gold);">🏆 랭킹 (계정별 최고 점수 · 상위 100명)</h3>
+        <div id="rank-modal-body" style="font-size:13px; color:var(--text-sub); padding:12px 0;">불러오는 중...</div>
+        <div style="text-align:right; margin-top:12px;"><button class="pixel-btn btn-cyan" onclick="closeModal()">닫기</button></div>`;
+      document.getElementById("modal-overlay").classList.add("open");
+      let list = null;
+      try { if (cloudOn()) list = await window.Cloud.getTop(100); } catch (e) { console.warn(e); }
+      const body = document.getElementById("rank-modal-body");
+      if (body) body.innerHTML = renderLeaderboardTable(list);
+    }
+
+    function closeModal() {
+      document.getElementById("modal-overlay").classList.remove("open");
+    }
+
+    function closeModalOnBg(e) {
+      if (e.target.id === "modal-overlay") closeModal();
+    }
+
+    // 시작 실행
+    window.addEventListener("DOMContentLoaded", async () => {
+      initGame();
+      document.getElementById("title-avatar").innerHTML = renderAssetImg("analyst", "수석 애널리스트 서연");
+      document.getElementById("title-actions").innerHTML = '<div class="auth-note">불러오는 중...</div>';
+      await Promise.race([
+        window.CloudReady,
+        new Promise(r => setTimeout(() => r({ enabled: false }), 8000))
+      ]);
+      // 로그인 세션 또는 게스트 저장분이 있으면 새로고침해도 처음부터 시작하지 않고 바로 이어서 진행
+      const saved = await loadBestSave();
+      if (saved) {
+        applySave(saved);
+        document.getElementById("title-screen").classList.add("closed");
+        resumeFlow();
+      } else {
+        showTitleScreen();
+      }
+    });
+  </script>
+</body>
+</html>
